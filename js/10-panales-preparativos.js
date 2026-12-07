@@ -9,13 +9,30 @@ function prep(){
   if(!cfg.prep||cfg.prepV!==2){const cur=cfg.prep||[];cur.forEach(x=>{x.c=OLDC[x.c]||x.c});PREP.forEach(([c,n])=>{if(!cur.some(x=>x.n===n))cur.push({id:'p'+Math.random().toString(36).slice(2,8),c,n,s:'pend'})});cfg.prep=cur;cfg.prepV=2;saveCfg()}
   return cfg.prep}
 const catsAll=P=>[...CATS,...new Set(P.map(x=>x.c).filter(c=>!CATS.includes(c)))];
-const eur=v=>String(v).replace('.',',')+' €';
+/* Importe en euros con coma y dos decimales solo si hacen falta (12 € · 12,90 €) */
+const eur=v=>{v=+v||0;const r=Math.round(v*100)/100;return r.toLocaleString('es-ES',{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2})+' €'};
+const pl=(n,s,p)=>n+' '+(n===1?s:p);
+/* Seguimiento de gastos: lo gastado son los productos en estado «Comprado» (precio × cantidad) más las compras de pañales con precio.
+   Los regalos no cuentan; los pendientes con precio forman el «previsto pendiente». */
+function gastos(){
+  const P=prep(),tot=x=>(+x.p||0)*(+x.q||1),sum=L=>L.reduce((a,x)=>a+tot(x),0),
+    comp=P.filter(x=>x.s==='comp'),pend=P.filter(x=>x.s==='pend'),
+    pan=(cfg.panMov||[]).reduce((a,m)=>a+(m.tipo==='compra'&&m.precio>0?m.precio:0),0),
+    porCat=catsAll(P).map(c=>[c,sum(comp.filter(x=>x.c===c))]).filter(r=>r[1]>0);
+  if(pan>0)porCat.push(['Pañales',pan]);
+  porCat.sort((a,b)=>b[1]-a[1]);
+  return{gast:sum(comp)+pan,pan,prev:sum(pend),porCat,sinP:comp.filter(x=>!x.p).length,pendSinP:pend.filter(x=>!x.p).length,nreg:P.filter(x=>x.s==='reg').length}}
+function vGastos(){
+  const g=gastos();
+  if(!g.gast&&!g.prev)return'<div class="card"><div class="mute">Gastos: toca un producto y pon su precio para ver aquí cuánto llevas gastado.</div></div>';
+  const av=[g.pan>0&&'Incluye '+eur(g.pan)+' en pañales',g.sinP>0&&pl(g.sinP,'comprado sin precio','comprados sin precio'),g.pendSinP>0&&pl(g.pendSinP,'pendiente sin precio previsto','pendientes sin precio previsto'),g.nreg>0&&pl(g.nreg,'regalo no cuenta','regalos no cuentan')].filter(Boolean).join(' · ');
+  const rows=g.porCat.map(([c,v])=>'<div class="it" style="display:block;padding:9px 0"><div class="row"><span>'+esc(c)+'</span><b>'+eur(v)+'</b></div><div class="bar" style="margin-top:5px"><i style="width:'+Math.max(2,Math.round(v/g.gast*100))+'%"></i></div></div>').join('');
+  return'<div class="card"><div class="row"><div><div class="mute">Gastado</div><div class="val" style="font-size:26px">'+eur(g.gast)+'</div></div><div style="text-align:right"><div class="mute">Previsto pendiente</div><div class="val" style="font-size:20px">'+eur(g.prev)+'</div></div></div>'+(av?'<div class="mute" style="margin-top:8px">'+av+'</div>':'')+(rows?'<details style="margin-top:6px"'+(prepOpen.$g?' open':'')+'><summary data-a="pg" data-v="$g" class="mute" style="cursor:pointer">Desglose por categoría</summary>'+rows+'</details>':'')+'</div>'}
 function itemRow(x){const[l,bg,fg]=PS[x.s],tags=[x.q>1&&'×'+x.q,x.p&&eur(x.p),x.tienda&&esc(x.tienda),x.nota&&esc(x.nota)].filter(Boolean).join(' · ');
   return'<div class="it" style="gap:8px"><div data-a="pe" data-v="'+x.id+'" style="flex:1;min-width:0;cursor:pointer'+(x.s==='no'?';opacity:.55;text-decoration:line-through':'')+'"><div style="font-size:15px">'+esc(x.n)+'</div>'+(tags?'<div class="mute">'+tags+'</div>':'')+'</div><button class="sec" style="padding:6px 10px;white-space:nowrap;background:var(--'+bg+');color:var(--'+fg+')" data-a="prc" data-v="'+x.id+'">'+l+'</button></div>'}
 function vPrep(){
-  const P=prep(),act=P.filter(x=>x.s!=='no'),ok=act.filter(x=>x.s==='comp'||x.s==='reg'),pct=act.length?Math.round(ok.length/act.length*100):0,nc=P.filter(x=>x.s==='comp').length,nr=P.filter(x=>x.s==='reg').length,
-    gasto=P.filter(x=>x.s==='comp').reduce((a,x)=>a+(+x.p||0)*(+x.q||1),0);
-  let h='<h1>Preparativos</h1><div class="card hero" style="margin-top:12px"><div class="row"><div><div class="mute">Preparado</div><div class="val" style="font-size:30px">'+pct+'%</div></div><div class="mute" style="text-align:right">'+ok.length+' de '+act.length+' productos<br>'+nc+' comprados · '+nr+' regalos</div></div><div class="bar"><i style="width:'+pct+'%"></i></div>'+(gasto?'<div class="mute" style="margin-top:8px">Gastado en compras: '+eur(gasto.toFixed(2))+'</div>':'')+'</div><button class="sec" style="width:100%;margin-bottom:10px" data-a="padd">Añadir producto</button>';
+  const P=prep(),act=P.filter(x=>x.s!=='no'),ok=act.filter(x=>x.s==='comp'||x.s==='reg'),pct=act.length?Math.round(ok.length/act.length*100):0,nc=P.filter(x=>x.s==='comp').length,nr=P.filter(x=>x.s==='reg').length;
+  let h='<h1>Preparativos</h1><div class="card hero" style="margin-top:12px"><div class="row"><div><div class="mute">Preparado</div><div class="val" style="font-size:30px">'+pct+'%</div></div><div class="mute" style="text-align:right">'+ok.length+' de '+act.length+' productos<br>'+nc+' comprados · '+nr+' regalos</div></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+vGastos()+'<button class="sec" style="width:100%;margin-bottom:10px" data-a="padd">Añadir producto</button>';
   catsAll(P).forEach(c=>{const L=P.filter(x=>x.c===c);if(!L.length&&!CATS.includes(c))return;const dn=L.filter(x=>x.s==='comp'||x.s==='reg').length,na=L.filter(x=>x.s!=='no').length;
     h+='<details class="card"'+(prepOpen[c]?' open':'')+'><summary data-a="pg" data-v="'+esc(c)+'"><span>'+esc(c)+'</span><span class="mute">'+dn+'/'+na+'</span></summary>'+(L.length?L.map(itemRow).join(''):'<div class="mute" style="padding:8px 0">Sin productos.</div>')+'<button class="lnk" data-a="padd" data-v="'+esc(c)+'">+ Añadir aquí</button></details>'});
   return h+'<div class="mute" style="margin:6px 2px">Toca un producto para editarlo y el estado para cambiarlo.</div>';
@@ -65,7 +82,7 @@ function vPan(){
     h+='<div class="it"><span>Media diaria</span><b>'+fx(c.dia)+' pañales</b></div><div class="it"><span>Consumo semanal</span><b>'+Math.round(c.sem)+' pañales</b></div>'+(d!==null?'<div class="it"><span>Talla '+act+' en uso</span><b style="color:var(--'+(d<7?'warn':'ink')+')">unos '+d+' días</b></div>':'')+(d!==null&&d<7?'<div class="mute" style="margin-top:6px">La talla '+act+' podría agotarse pronto.</div>':'');}
   h+='<div class="mute" style="margin-top:8px">Estimaciones orientativas basadas en tu consumo real de los últimos 7 días. Cambian con la edad y el cambio de talla.</div></div>';
   const M=(cfg.panMov||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);
-  if(M.length)h+='<h2>Movimientos</h2><div class="card" style="padding:2px 14px">'+M.map(m=>'<div class="it"><div><b style="font-size:15px">'+({compra:'Compra',regalo:'Regalo',ajuste:'Ajuste'})[m.tipo]+' · talla '+m.talla+'</b><div class="mute">'+new Date(m.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})+(m.paq&&m.tipo!=='ajuste'?' · '+m.paq+' × '+m.upp:'')+([m.marca,m.modelo].filter(Boolean).length?' · '+esc([m.marca,m.modelo].filter(Boolean).join(' ')):'')+(m.nota?' · '+esc(m.nota):'')+'</div></div><div class="row" style="gap:6px"><b style="color:var(--'+(m.uds<0?'warn':'ok')+')">'+(m.uds>0?'+':'')+m.uds+'</b><button class="lnk" aria-label="Quitar" data-a="pdelm" data-v="'+m.id+'">×</button></div></div>').join('')+'</div>';
+  if(M.length)h+='<h2>Movimientos</h2><div class="card" style="padding:2px 14px">'+M.map(m=>'<div class="it"><div><b style="font-size:15px">'+({compra:'Compra',regalo:'Regalo',ajuste:'Ajuste'})[m.tipo]+' · talla '+m.talla+'</b><div class="mute">'+new Date(m.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})+(m.paq&&m.tipo!=='ajuste'?' · '+m.paq+' × '+m.upp:'')+(m.precio?' · '+eur(m.precio):'')+([m.marca,m.modelo].filter(Boolean).length?' · '+esc([m.marca,m.modelo].filter(Boolean).join(' ')):'')+(m.nota?' · '+esc(m.nota):'')+'</div></div><div class="row" style="gap:6px"><b style="color:var(--'+(m.uds<0?'warn':'ok')+')">'+(m.uds>0?'+':'')+m.uds+'</b><button class="lnk" aria-label="Quitar" data-a="pdelm" data-v="'+m.id+'">×</button></div></div>').join('')+'</div>';
   return h;
 }
 function vMas(){
@@ -75,7 +92,7 @@ function vMas(){
 }
 Object.assign(ACT,{
   pg(c){prepOpen[c]=!prepOpen[c]},
-  prc(id){const x=prep().find(p=>p.id===id);x.s={pend:'comp',comp:'reg',reg:'no',no:'pend'}[x.s];saveCfg();render()},
+  prc(id){const x=prep().find(p=>p.id===id);x.s={pend:'comp',comp:'reg',reg:'no',no:'pend'}[x.s];saveCfg();render();if(x.s==='comp'&&!x.p)toast('Marcado como comprado',()=>ACT.pe(id),'Añadir precio',6000)},
   pe(id){const x=prep().find(p=>p.id===id);sheet('<h2 style="margin-top:0">Producto</h2>'+prepForm(x)+'<div class="grid"><button class="sec" data-a="pmv" data-v="'+id+':-1">Subir</button><button class="sec" data-a="pmv" data-v="'+id+':1">Bajar</button></div><button class="sec bad" style="width:100%;margin:10px 0" data-a="pdel" data-v="'+id+'">Eliminar producto</button>',()=>{if(!prepRead(x))return false;saveCfg();render()})},
   padd(c){const x={n:'',c:c||CATS[0],s:'pend'};sheet('<h2 style="margin-top:0">Nuevo producto</h2>'+prepForm(x),()=>{if(!prepRead(x))return false;x.id='p'+Math.random().toString(36).slice(2,8);prep().push(x);saveCfg();render()})},
   pmv(v){const[id,d]=v.split(':'),P=prep(),i=P.findIndex(x=>x.id===id),c=P[i].c;let j=i+ +d;while(j>=0&&j<P.length&&P[j].c!==c)j+=+d;closeSheet();if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];saveCfg();render()},
@@ -84,9 +101,10 @@ Object.assign(ACT,{
   tal2(t){closeSheet();cfg.talla=t;saveCfg();render()},
   stka(t){ACT.pana(t)},
   pana(t){const tl=t||cfg.talla||'1',inf=(cfg.panInfo||{})[tl]||{};
-    sheet('<h2 style="margin-top:0">Registrar pañales</h2>'+chips('mt',[['compra','Compra'],['regalo','Regalo']],'compra')+'<label>Talla</label><select id="mtl">'+TAL.map(x=>'<option'+(x===tl?' selected':'')+'>'+x+'</option>').join('')+'</select><label>Marca</label><input id="mmk" value="'+esc(inf.marca)+'"><label>Modelo</label><input id="mmo" value="'+esc(inf.modelo)+'"><div class="grid"><div><label>Paquetes</label><input id="mpq" type="number" inputmode="numeric" value="1"></div><div><label>Unidades por paquete</label><input id="mup" type="number" inputmode="numeric" value="'+esc(inf.upp)+'"></div></div><label>Fecha</label><input id="mdt" type="date" value="'+dkey(0)+'"><label>Notas</label><input id="mnt">',()=>{
-      const paq=+$('mpq').value,upp=+$('mup').value;if(!(paq>0)||!(upp>0))return false;
+    sheet('<h2 style="margin-top:0">Registrar pañales</h2>'+chips('mt',[['compra','Compra'],['regalo','Regalo']],'compra')+'<label>Talla</label><select id="mtl">'+TAL.map(x=>'<option'+(x===tl?' selected':'')+'>'+x+'</option>').join('')+'</select><label>Marca</label><input id="mmk" value="'+esc(inf.marca)+'"><label>Modelo</label><input id="mmo" value="'+esc(inf.modelo)+'"><div class="grid"><div><label>Paquetes</label><input id="mpq" type="number" inputmode="numeric" value="1"></div><div><label>Unidades por paquete</label><input id="mup" type="number" inputmode="numeric" value="'+esc(inf.upp)+'"></div></div><label>Precio total pagado (€, opcional)</label><input id="mpr" type="text" inputmode="decimal" placeholder="Solo si es una compra"><label>Fecha</label><input id="mdt" type="date" value="'+dkey(0)+'"><label>Notas</label><input id="mnt">',()=>{
+      const paq=+$('mpq').value,upp=+$('mup').value,pr=parseFloat(String($('mpr').value).replace(',','.'));if(!(paq>0)||!(upp>0))return false;
       const f=$('mdt').value,mv={id:'m'+Date.now().toString(36),t:f===dkey(0)?Date.now():new Date(f+'T12:00').getTime(),talla:$('mtl').value,tipo:chipVal('mt'),paq,upp,uds:paq*upp,marca:$('mmk').value.trim(),modelo:$('mmo').value.trim(),nota:$('mnt').value.trim()};
+      if(mv.tipo==='compra'&&pr>0)mv.precio=pr;
       cfg.panMov=(cfg.panMov||[]).concat(mv);cfg.stock=cfg.stock||{};cfg.stock[mv.talla]=(cfg.stock[mv.talla]||0)+mv.uds;cfg.panInfo=cfg.panInfo||{};cfg.panInfo[mv.talla]={marca:mv.marca,modelo:mv.modelo,upp};if(!cfg.talla)cfg.talla=mv.talla;
       saveCfg();render();toast('+'+mv.uds+' pañales de talla '+mv.talla,()=>ACT.pdelm(mv.id))})},
   padj(t){const cur=(cfg.stock||{})[t]||0;sheet('<h2 style="margin-top:0">Ajustar talla '+t+'</h2><label>Unidades que hay ahora</label><input id="aj" type="number" inputmode="numeric" value="'+cur+'"><label>Motivo (opcional)</label><input id="ajn" placeholder="Ej.: recuento, regalo a otra familia">',()=>{
