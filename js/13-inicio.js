@@ -42,6 +42,18 @@ function onboard(){
   $('shx').style.display='none';
 }
 
+/* ===== Preparativos: precio por unidad (amplía 10-panales-preparativos.js) ===== */
+const numD=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)&&v>0?v:undefined};
+const prepForm0=prepForm,prepRead0=prepRead,itemRow0=itemRow;
+prepForm=x=>prepForm0(x.pt?Object.assign({},x,{p:undefined}):x)+'<div class="grid"><div><label>Paquetes</label><input id="epq" type="number" inputmode="numeric" value="'+esc(x.paq)+'"></div><div><label>Unidades por paquete</label><input id="eup" type="number" inputmode="numeric" value="'+esc(x.upp)+'"></div></div><label>Precio total (€, opcional; sustituye al precio unidad)</label><input id="ept" type="text" inputmode="decimal" value="'+esc(x.pt)+'">';
+prepRead=x=>{if(!prepRead0(x))return false;x.paq=numD('epq');x.upp=numD('eup');x.pt=numD('ept');
+  if(x.pt)x.p=x.pt/(x.q||1); /* así los gastos (precio × cantidad) suman el total */
+  return true};
+itemRow=x=>{let h=itemRow0(x);const u=(x.paq||1)*(x.upp||0);
+  if(x.pt&&u){const v=(x.pt/u).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:3});
+    h=h.replace('</div><button','<div class="mute">'+v+' € por '+(/toallita/i.test(x.n)?'toallita':'unidad')+'</div></div><button')}
+  return h};
+
 theme();render();
 if(!cfg.nombre&&!Sync.on)onboard();
 setInterval(tick,1000);setInterval(theme,60000);
