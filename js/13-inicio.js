@@ -43,7 +43,8 @@ function onboard(){
 }
 
 /* ===== Preparativos: precio por unidad (amplía 10-panales-preparativos.js) ===== */
-const numD=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)&&v>0?v:undefined};
+/* Acepta «12,50», «12.50» y «1.500» (punto de millar) */
+const numD=id=>{let s=String($(id).value).trim();if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'');const v=parseFloat(s.replace(',','.'));return isFinite(v)&&v>0?v:undefined};
 const prepForm0=prepForm,prepRead0=prepRead,itemRow0=itemRow;
 prepForm=x=>prepForm0(x.pt?Object.assign({},x,{p:undefined}):x)+'<div class="grid"><div><label>Paquetes</label><input id="epq" type="number" inputmode="numeric" value="'+esc(x.paq)+'"></div><div><label>Unidades por paquete</label><input id="eup" type="number" inputmode="numeric" value="'+esc(x.upp)+'"></div></div><label>Precio total (€, opcional; sustituye al precio unidad)</label><input id="ept" type="text" inputmode="decimal" value="'+esc(x.pt)+'">';
 prepRead=x=>{if(!prepRead0(x))return false;x.paq=numD('epq');x.upp=numD('eup');x.pt=numD('ept');
@@ -56,10 +57,12 @@ itemRow=x=>{let h=itemRow0(x);const u=(x.paq||1)*(x.upp||0);
 
 /* ===== Preparativos: tallas de ropa y presupuesto ===== */
 const TROPA=['0-1 m','3 m','6 m','9 m','12 m'],prepForm1=prepForm,prepRead1=prepRead,itemRow1=itemRow,vPrep1=vPrep,vGastos1=vGastos;
+/* «3m», «3 meses» y «3 m» son la misma talla */
+const tNorm=t=>String(t||'').toLowerCase().replace(/\s+/g,'').replace(/mes(es)?$/,'m');
 prepForm=x=>prepForm1(x)+'<label>Talla (solo ropa; elige o escribe)</label><input id="etl" list="tlr" value="'+esc(x.tl)+'"><datalist id="tlr">'+TROPA.map(t=>'<option value="'+t+'">').join('')+'</datalist>';
 prepRead=x=>{if(!prepRead1(x))return false;x.tl=$('etl').value.trim()||undefined;return true};
-itemRow=x=>x.tl?itemRow1(x).replace('</div><button','<div class="mute">Talla '+esc(x.tl)+' · '+(x.q||1)+' ud.</div></div><button'):itemRow1(x);
-vPrep=()=>{const fal=TROPA.filter(t=>!prep().some(x=>x.c===CATS[4]&&x.tl===t&&(x.s==='comp'||x.s==='reg')));
+itemRow=x=>x.tl?itemRow1(x).replace('</div><button',()=>'<div class="mute">Talla '+esc(x.tl)+' · '+(x.q||1)+' ud.</div></div><button'):itemRow1(x);
+vPrep=()=>{const fal=TROPA.filter(t=>!prep().some(x=>x.c===CATS[4]&&tNorm(x.tl)===tNorm(t)&&(x.s==='comp'||x.s==='reg')));
   const h=vPrep1(),i=h.indexOf('</summary>',h.indexOf('<span>'+CATS[4]+'</span>'))+10;
   return fal.length?h.slice(0,i)+'<div class="mute" style="color:var(--warn);padding:6px 0">Tallas sin cubrir: '+fal.join(', ')+'</div>'+h.slice(i):h};
 const presuCats=()=>[...catsAll(prep()),'Pañales'];
@@ -78,7 +81,7 @@ prepForm=x=>prepForm2(x)+'<label>Prioridad</label><select id="epr"><option value
 prepRead=x=>{if(!prepRead2(x))return false;x.pri=$('epr').value||undefined;const u=$('eu').value.trim();x.url=u?(webOk(u)?u:'https://'+u):undefined;return true};
 itemRow=x=>x.pri?itemRow2(x).replace('</div><button','<div class="mute">'+PRI[x.pri]+'</div></div><button'):itemRow2(x);
 vPrep=()=>{const F=prep().filter(x=>x.pri==='imp'&&x.s==='pend');
-  return F.length?vPrep2().replace('<button class="sec" style="width:100%;margin-bottom:10px" data-a="padd">','<div class="card"><b>Lo imprescindible que falta</b><div class="mute">'+F.map(x=>esc(x.n)).join(', ')+'</div></div>$&'):vPrep2()};
+  return F.length?vPrep2().replace('<button class="sec" style="width:100%;margin-bottom:10px" data-a="padd">',m=>'<div class="card"><b>Lo imprescindible que falta</b><div class="mute">'+F.map(x=>esc(x.n)).join(', ')+'</div></div>'+m):vPrep2()};
 
 theme();render();
 if(!cfg.nombre&&!Sync.on)onboard();
