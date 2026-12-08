@@ -54,6 +54,23 @@ itemRow=x=>{let h=itemRow0(x);const u=(x.paq||1)*(x.upp||0);
     h=h.replace('</div><button','<div class="mute">'+v+' € por '+(/toallita/i.test(x.n)?'toallita':'unidad')+'</div></div><button')}
   return h};
 
+/* ===== Preparativos: tallas de ropa y presupuesto ===== */
+const TROPA=['0-1 m','3 m','6 m','9 m','12 m'],prepForm1=prepForm,prepRead1=prepRead,itemRow1=itemRow,vPrep1=vPrep,vGastos1=vGastos;
+prepForm=x=>prepForm1(x)+'<label>Talla (solo ropa; elige o escribe)</label><input id="etl" list="tlr" value="'+esc(x.tl)+'"><datalist id="tlr">'+TROPA.map(t=>'<option value="'+t+'">').join('')+'</datalist>';
+prepRead=x=>{if(!prepRead1(x))return false;x.tl=$('etl').value.trim()||undefined;return true};
+itemRow=x=>x.tl?itemRow1(x).replace('</div><button','<div class="mute">Talla '+esc(x.tl)+' · '+(x.q||1)+' ud.</div></div><button'):itemRow1(x);
+vPrep=()=>{const fal=TROPA.filter(t=>!prep().some(x=>x.c===CATS[4]&&x.tl===t&&(x.s==='comp'||x.s==='reg')));
+  const h=vPrep1(),i=h.indexOf('</summary>',h.indexOf('<span>'+CATS[4]+'</span>'))+10;
+  return fal.length?h.slice(0,i)+'<div class="mute" style="color:var(--warn);padding:6px 0">Tallas sin cubrir: '+fal.join(', ')+'</div>'+h.slice(i):h};
+const presuCats=()=>[...catsAll(prep()),'Pañales'];
+vGastos=()=>{const g=gastos(),B=cfg.presu||{},por=Object.fromEntries(g.porCat);
+  const barra=(n,v,max)=>'<div style="margin-top:8px"><div class="row"><span>'+esc(n)+'</span><span class="mute">'+eur(v)+' de '+eur(max)+'</span></div><div class="bar" style="margin-top:4px"><i style="width:'+Math.min(100,Math.round(v/max*100))+'%'+(v>max?';background:var(--warn)':'')+'"></i></div>'+(v>max?'<div style="color:var(--warn)">Te has pasado '+eur(v-max)+'</div>':'')+'</div>';
+  const filas=(B.$t?barra('Presupuesto total',g.gast,B.$t):'')+presuCats().filter(c=>B[c]).map(c=>barra(c,por[c]||0,B[c])).join('');
+  return vGastos1().slice(0,-6)+filas+'<button class="lnk" data-a="presu">Editar presupuesto</button></div>'};
+Object.assign(ACT,{presu(){const B=cfg.presu||{},K=['$t',...presuCats()];
+  sheet('<h2 style="margin-top:0">Presupuesto (€)</h2>'+K.map((c,i)=>'<label>'+(i?esc(c):'Total')+'</label><input id="pr'+i+'" type="text" inputmode="decimal" value="'+esc(B[c])+'">').join(''),()=>{
+    const N={};K.forEach((c,i)=>{const v=numD('pr'+i);if(v)N[c]=v});cfg.presu=N;saveCfg();render()})}});
+
 theme();render();
 if(!cfg.nombre&&!Sync.on)onboard();
 setInterval(tick,1000);setInterval(theme,60000);
