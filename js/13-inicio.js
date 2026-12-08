@@ -71,6 +71,15 @@ Object.assign(ACT,{presu(){const B=cfg.presu||{},K=['$t',...presuCats()];
   sheet('<h2 style="margin-top:0">Presupuesto (€)</h2>'+K.map((c,i)=>'<label>'+(i?esc(c):'Total')+'</label><input id="pr'+i+'" type="text" inputmode="decimal" value="'+esc(B[c])+'">').join(''),()=>{
     const N={};K.forEach((c,i)=>{const v=numD('pr'+i);if(v)N[c]=v});cfg.presu=N;saveCfg();render()})}});
 
+/* ===== Preparativos: prioridad y enlace ===== */
+const PRI={imp:'Imprescindible',conv:'Conveniente',opc:'Opcional'},prepForm2=prepForm,prepRead2=prepRead,itemRow2=itemRow,vPrep2=vPrep;
+const webOk=u=>/^https?:\/\//i.test(u||'');
+prepForm=x=>prepForm2(x)+'<label>Prioridad</label><select id="epr"><option value="">Sin indicar</option>'+Object.entries(PRI).map(([k,t])=>'<option value="'+k+'"'+(x.pri===k?' selected':'')+'>'+t+'</option>').join('')+'</select><label>Enlace del producto (opcional)</label><input id="eu" type="url" placeholder="https://" value="'+esc(x.url)+'">'+(webOk(x.url)?'<a class="lnk" href="'+esc(x.url)+'" target="_blank" rel="noopener">Abrir enlace</a>':'');
+prepRead=x=>{if(!prepRead2(x))return false;x.pri=$('epr').value||undefined;const u=$('eu').value.trim();x.url=u?(webOk(u)?u:'https://'+u):undefined;return true};
+itemRow=x=>x.pri?itemRow2(x).replace('</div><button','<div class="mute">'+PRI[x.pri]+'</div></div><button'):itemRow2(x);
+vPrep=()=>{const F=prep().filter(x=>x.pri==='imp'&&x.s==='pend');
+  return F.length?vPrep2().replace('<button class="sec" style="width:100%;margin-bottom:10px" data-a="padd">','<div class="card"><b>Lo imprescindible que falta</b><div class="mute">'+F.map(x=>esc(x.n)).join(', ')+'</div></div>$&'):vPrep2()};
+
 theme();render();
 if(!cfg.nombre&&!Sync.on)onboard();
 setInterval(tick,1000);setInterval(theme,60000);
