@@ -7,8 +7,9 @@
    - Cada evento guarda "por" (UID de quien lo registró). */
 const FB_V='12.0.0',FB_URL=m=>'https://www.gstatic.com/firebasejs/'+FB_V+'/firebase-'+m+'.js';
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(_){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
+const FB_CONF=!!(FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey);
 const Sync={
-  on:!!(FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey),ready:false,gate:false,uid:LS.get('origo.uid',null),fid:LS.get('origo.fid',null),
+  local:!!LS.get('origo.local',false),on:FB_CONF&&!LS.get('origo.local',false),ready:false,gate:false,uid:LS.get('origo.uid',null),fid:LS.get('origo.fid',null),
   email:LS.get('origo.email',''),miembros:LS.get('origo.miem',[]),nombres:LS.get('origo.nom',{}),estado:'Conectando…',
   pend:new Set(LS.get('origo.pend',[])),fotKnown:new Set(),askedFot:new Set(),F:null,db:null,auth:null,unsub:[],firstFam:false
 };
@@ -95,10 +96,23 @@ const gmsg=t=>{if($('gm'))$('gm').textContent=t};
 function endGate(){Sync.gate=false;closeSheet();checkOnboard()}
 function checkOnboard(){if(Sync.firstFam&&!Sync.gate&&!cfg.nombre&&$('ov').style.display!=='flex')onboard()}
 const busy=(id,on)=>{const b=$(id);if(b){b.disabled=on;b.style.opacity=on?.5:1}};
+function usarSinCuenta(){
+  Sync.local=true;Sync.on=false;Sync.ready=false;LS.set('origo.local',true);
+  Sync.gate=false;closeSheet();
+  if(!cfg.nombre)onboard();else render();
+  toast('Modo local activado. Puedes entrar con cuenta cuando quieras en Ajustes.',null);
+}
+function entrarConCuenta(){
+  if(!FB_CONF)return;
+  Sync.local=false;Sync.on=true;LS.set('origo.local',false);
+  if(Sync.auth){if(!Sync.auth.currentUser)gateLogin();return}
+  iniciarFirebase();
+}
 function gateLogin(){
-  gate('<h2 style="margin-top:0;text-align:center">Entrar en Origo</h2><div class="mute" style="text-align:center;margin-bottom:6px">Con una cuenta, los registros se comparten entre los móviles de la familia.</div><button class="sec" id="lg" style="width:100%;margin:6px 0 4px;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center"><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#fff;margin-right:10px;flex:none" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>Entrar con Google</button><div class="mute" style="text-align:center;margin:8px 0 0">o con correo y contraseña</div><label>Correo</label><input id="le" type="email" autocomplete="email" value="'+esc(Sync.email)+'"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password"><div class="grid" style="margin-top:6px"><button class="sec" id="lc">Crear cuenta</button><button class="sec" id="li">Entrar</button></div><button class="sec" id="lr" style="width:100%;margin-top:10px;background:none">He olvidado la contraseña</button>');
+  gate('<h2 style="margin-top:0;text-align:center">Entrar en Origo</h2><div class="mute" style="text-align:center;margin-bottom:6px">Con una cuenta, los registros se comparten entre los móviles de la familia.</div><button class="sec" id="lg" style="width:100%;margin:6px 0 4px;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center"><span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#fff;margin-right:10px;flex:none" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>Entrar con Google</button><button class="sec" id="ll" style="width:100%;margin:6px 0 4px">Entrar sin cuenta (solo este dispositivo)</button><div class="mute" style="text-align:center;margin:8px 0 0">o con correo y contraseña</div><label>Correo</label><input id="le" type="email" autocomplete="email" value="'+esc(Sync.email)+'"><label>Contraseña</label><input id="lp" type="password" autocomplete="current-password"><div class="grid" style="margin-top:6px"><button class="sec" id="lc">Crear cuenta</button><button class="sec" id="li">Entrar</button></div><button class="sec" id="lr" style="width:100%;margin-top:8px;background:none">He olvidado la contraseña</button>');
   const F=Sync.F,go=(fn,id)=>async()=>{const e=$('le').value.trim(),p=$('lp').value;gmsg('');busy(id,true);try{Sync.email=e;LS.set('origo.email',e);await fn(Sync.auth,e,p)}catch(x){gmsg(authMsg(x.code))}busy(id,false)};
   $('li').onclick=go(F.signInWithEmailAndPassword,'li');$('lc').onclick=go(F.createUserWithEmailAndPassword,'lc');
+  $('ll').onclick=usarSinCuenta;
   $('lg').onclick=async()=>{gmsg('');const pr=()=>{const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p};busy('lg',true);
     try{await F.signInWithPopup(Sync.auth,pr())}
     catch(x){const c=x.code||'';if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){try{await F.signInWithRedirect(Sync.auth,pr())}catch(y){gmsg(authMsg(y.code))}}
@@ -162,7 +176,7 @@ async function arrancar(fid,subirTodo){
   },fbErr));
 }
 async function iniciarFirebase(){
-  if(!Sync.on)return;
+  if(!Sync.on||Sync.auth)return;
   try{
     const[A,AU,FS]=await Promise.all(['app','auth','firestore'].map(m=>import(FB_URL(m))));
     Sync.F=Object.assign({},A,AU,FS);const F=Sync.F,app=F.initializeApp(FIREBASE_CONFIG);
@@ -170,6 +184,7 @@ async function iniciarFirebase(){
     try{Sync.db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()}),ignoreUndefinedProperties:true})}
     catch(_){Sync.db=F.getFirestore(app)}
     F.onAuthStateChanged(Sync.auth,async u=>{
+      if(Sync.local)return;
       if(!u){Sync.ready=false;if(Sync.uid&&Sync.fid){Sync.uid=null;return salir()}return gateLogin()}
       if(Sync.uid&&Sync.uid!==u.uid){Object.keys(localStorage).filter(k=>/^(bebe|origo)\./.test(k)&&k!=='origo.email').forEach(k=>localStorage.removeItem(k));location.reload();return}
       Sync.uid=u.uid;LS.set('origo.uid',u.uid);if(u.email){Sync.email=u.email;LS.set('origo.email',u.email)}Store.ev.forEach(e=>{if(!e.por&&!Sync.fid)e.por=u.uid});
@@ -180,6 +195,6 @@ async function iniciarFirebase(){
       await arrancar(fid,false);softRender();
     });
   }catch(err){console.warn('Firebase no disponible',err);Sync.estado='Sin conexión: se enviará al volver';
-    if(!Sync.fid)gate('<h2 style="margin-top:0;text-align:center">Sin conexión</h2><div class="mute" style="text-align:center">La primera vez Origo necesita internet para entrar en tu cuenta.</div><button class="sec" style="width:100%;margin-top:10px" onclick="location.reload()">Reintentar</button>');
-    window.addEventListener('online',()=>location.reload(),{once:true})}
+    if(!Sync.fid&&!Sync.local){gate('<h2 style="margin-top:0;text-align:center">Sin conexión</h2><div class="mute" style="text-align:center">La primera vez Origo necesita internet para entrar en tu cuenta, o puedes usarlo solo en este dispositivo.</div><button class="sec" id="ll" style="width:100%;margin-top:10px;background:var(--acc);color:var(--on)">Entrar sin cuenta</button><button class="sec" style="width:100%;margin-top:8px" onclick="location.reload()">Reintentar</button>');if($('ll'))$('ll').onclick=usarSinCuenta}
+    window.addEventListener('online',()=>{if(!Sync.local)location.reload()},{once:true})}
 }

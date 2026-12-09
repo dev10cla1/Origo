@@ -29,6 +29,7 @@ function bind(){
     if(Sync.ready&&!Sync.fotTodas){Sync.fotTodas=true;todasFotos().catch(()=>{Sync.fotTodas=false})}
     if($('fcp'))$('fcp').onclick=()=>{const c=fmtCod(Sync.fid);(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Código copiado: '+c,null),()=>toast('Código: '+c,null))};
     if($('fso'))$('fso').onclick=()=>sheet('<h2 style="margin-top:0">¿Cerrar sesión?</h2><div class="mute" style="margin-bottom:12px">Los datos siguen guardados en la familia. Para volver, entra con tu correo y contraseña.</div>',()=>{salir()});
+    if($('fli'))$('fli').onclick=entrarConCuenta;
     $('cs').onclick=()=>{cfg.nombre=$('cn').value.trim();cfg.nac=$('cf').value;if(!nacFut())delete cfg.emb;cfg.sexo=chipVal('cx')||cfg.sexo;saveCfg();theme();render();toast('Ajustes guardados',null)};
     $('ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cfg,ev:Store.ev,fotos:Object.assign({},FOT)})],{type:'application/json'}));a.download='bebe-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
     $('im').onclick=()=>$('fi').click();

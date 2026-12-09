@@ -184,3 +184,10 @@ body.scn #ban{background:var(--shg);color:#fff}
 .fjx{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);margin:2px 1px 6px}
 .fjl{display:flex;gap:14px;font-size:12px;color:var(--mute);margin:10px 0 -6px}.fjl span{display:inline-flex;align-items:center;gap:5px}
 .fjl i{display:inline-block}.fjl .fs{width:12px;height:10px;border-radius:3px;background:rgba(247,201,127,.6)}.fjl .ft{width:3px;height:11px;border-radius:2px;background:#7fe0c4}.fjl .fp{width:7px;height:7px;border-radius:50%;background:#8fd6ff}
+/* Módulo económico: barra en dos tonos (gastado + previsto), avisos clicables y bloques plegables en formulario */
+.bar2{display:flex;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.bar2 i{display:block;height:100%;transition:width .4s}
+.bar2 .bg{background:var(--hok)}.bar2 .bg.ov{background:var(--warn)}.bar2 .bp{background:var(--warn);opacity:.55}
+.eco-al{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:10px;border:0;background:var(--warnbg);color:var(--warn);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.eco-sum{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);font-size:13.5px;cursor:pointer}
+.fdet{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:4px 0 10px}.fdet>summary{font-size:13.5px;font-weight:600;color:var(--mute);padding:2px 0}.fdet[open]>summary{margin-bottom:8px;color:var(--ink)}
+
