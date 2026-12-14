@@ -81,4 +81,38 @@ function sheetSuenoHora(){
     if(S&&t<=S.inicio){toast('La hora debe ser posterior a las '+hm(S.inicio),null);return false}
     toggleSueno(t)})
 }
-$('banb').onclick=toggleSueno;
+function movActiva(){return Store.live().find(e=>e.tipo==='mov'&&e.datos.ses&&!e.fin)}
+function movRapido(){
+  const S=movActiva(),t=Date.now();
+  if(S){
+    const ts=(S.datos.ts||[]).concat(t),cnt=(S.datos.cnt||0)+1;
+    Store.patch(S.id,{datos:Object.assign({},S.datos,{cnt,ts})});vibra();
+    if(cnt===10)toast('10 movimientos en '+dur(t-S.inicio)+' · puedes terminar',()=>movSesToggle(),'Terminar',8000);
+    else toast('Movimiento #'+cnt+' en la sesión',()=>{const a=(S.datos.ts||[]).slice(0,-1);Store.patch(S.id,{datos:Object.assign({},S.datos,{cnt:Math.max(0,(S.datos.cnt||1)-1),ts:a})})});
+    return;
+  }
+  addEv('mov',{k:'mov',int:''},t,'Movimiento registrado');
+}
+function movSesToggle(){
+  const S=movActiva(),t=Date.now();vibra();
+  if(S){
+    const c=S.datos.cnt||0;
+    Store.patch(S.id,{fin:t});
+    toast('Sesión guardada: '+c+(c===1?' movimiento':' movimientos')+' en '+dur(t-S.inicio),()=>Store.patch(S.id,{fin:null}));
+  }else{
+    const e=Store.add({tipo:'mov',inicio:t,fin:null,datos:{ses:1,cnt:0,ts:[]}});
+    toast('Sesión iniciada · pulsa «+1 mov.» cada vez que se mueva',()=>Store.patch(e.id,{borrado:true}),null,6000);
+  }
+}
+function sheetMov(){
+  sheet('<h2 style="margin-top:0">Movimiento</h2>'+
+    '<label>Tipo</label>'+chips('mk',[['mov','Movimiento'],['patada','Patada'],['giro','Giro'],['hipo','Hipo']],'mov')+
+    '<label>Intensidad</label>'+chips('mi',[['suave','Suave'],['normal','Normal'],['fuerte','Fuerte']],'normal')+
+    '<label for="hr">Hora</label><input id="hr" type="time" value="'+nowHM()+'">'+
+    '<label for="mno">Nota (opcional)</label><input id="mno" placeholder="Ej.: después de comer, al tumbarme">'+
+    '<div class="mute" style="margin:-4px 0 8px">Cada bebé tiene su ritmo. Si notas un descenso claro o ausencia de movimientos, consulta con tu matrona o médico.</div>',()=>{
+    const k=chipVal('mk')||'mov',int=chipVal('mi')||'',nota=$('mno').value.trim();
+    addEv('mov',{k,int,nota},toTs($('hr').value),'Movimiento registrado');
+  });
+}
+$('banb').onclick=()=>{if(Store.live().find(e=>e.tipo==='sueno'&&!e.fin))toggleSueno();else if(movActiva())movSesToggle()};

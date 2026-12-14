@@ -4,8 +4,22 @@ function tick(){
   if(document.hidden)return; /* con la pantalla apagada o la app en segundo plano no se gasta batería */
   if(dayStart()!==diaR){diaR=dayStart();softRender();return} /* ha cambiado el día: rehacer «hoy» */
   const s=state(),n=Date.now();
-  if(s.S&&tab!=='hoy'){$('ban').style.display='flex';$('bant').textContent='Durmiendo · '+clock(n-s.S.inicio)}else $('ban').style.display='none';
-  if(tab!=='hoy'||!$('wk'))return;
+  if(s.S&&tab!=='hoy'){$('ban').style.display='flex';$('bant').textContent='Durmiendo · '+clock(n-s.S.inicio);$('banb').textContent='Despertó'}
+  else if(s.movS&&tab!=='hoy'){$('ban').style.display='flex';$('bant').textContent='Contando · '+(s.movS.datos.cnt||0)+' mov. · '+clock(n-s.movS.inicio);$('banb').textContent='Terminar'}
+  else $('ban').style.display='none';
+  if(tab!=='hoy')return;
+  if($('mwk')){
+    if($('mago'))$('mago').textContent=s.lastMov?'hace '+dur(n-s.lastMov):'sin registros';
+    if($('mhoy'))$('mhoy').textContent=s.movHoy;
+    if(s.movS){
+      const c=s.movS.datos.cnt||0;
+      $('mwk').textContent=c+' mov. · '+clock(n-s.movS.inicio);
+      $('mwh').textContent='Desde las '+hm(s.movS.inicio)+' · '+c+' de 10 orientativos';
+      $('mwbar').style.width=Math.min(100,c*10)+'%';
+    }
+    return;
+  }
+  if(!$('wk'))return;
   if($('ago')&&s.last)$('ago').textContent='hace '+dur(n-s.last.inicio);
   if($('pago')&&s.lastPan)$('pago').textContent='hace '+dur(n-s.lastPan.inicio);
   const[lo,hi]=ventana(ageM()),dot=c=>{$('sd').style.background=c;$('sd').style.boxShadow='0 0 0 4px color-mix(in srgb,'+c+' 22%,transparent)'};

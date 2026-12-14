@@ -88,15 +88,15 @@ const ISG={jer:I('<path d="M18 2l4 4M20 4l-9 9M15 5l4 4M9.5 10.5l4 4-6 6H3.5v-4z
 const vSalud=()=>'<h1>Salud</h1>'+SG('sal',[['cre','Medidas',IC.medida],['tem','Fiebre',IC.temp],['med','Medicinas',IC.med],['vac','Vacunas',ISG.jer],['cit','Citas',ISG.cal]],sal)+({cre:()=>vCre()+histMed(),tem:vTemp,med:vMed,vac:vVac,cit:vCit})[sal]()+'<button class="sec" style="width:100%;margin-top:14px" data-a="inf">Informe para el pediatra</button>';
 
 /* --- Estadísticas (Registros) --- */
-const MET={ml:['Leche'],tomas:['Tomas'],pan:['Pañales'],sue:['Sueño'],sies:['Siestas']};
-function dayStats(a){const b=a+864e5,n=Date.now();let ml=0,tomas=0,pan=0,sue=0,sies=0;
-  Store.live().forEach(e=>{if(e.tipo==='toma'&&e.inicio>=a&&e.inicio<b){tomas++;ml+=e.datos.ml||0}else if(e.tipo==='panal'&&e.inicio>=a&&e.inicio<b)pan++;else if(e.tipo==='sueno'){const o=Math.min(e.fin||n,b)-Math.max(e.inicio,a);if(o>0)sue+=o;if(e.inicio>=a&&e.inicio<b)sies++}});
-  return{ml,tomas,pan,sue:sue/36e5,sies}}
+const MET={ml:['Leche'],tomas:['Tomas'],pan:['Pañales'],sue:['Sueño'],sies:['Siestas'],mov:['Movimientos'],mses:['Sesiones']};
+function dayStats(a){const b=a+864e5,n=Date.now();let ml=0,tomas=0,pan=0,sue=0,sies=0,mov=0,mses=0;
+  Store.live().forEach(e=>{if(e.tipo==='toma'&&e.inicio>=a&&e.inicio<b){tomas++;ml+=e.datos.ml||0}else if(e.tipo==='panal'&&e.inicio>=a&&e.inicio<b)pan++;else if(e.tipo==='sueno'){const o=Math.min(e.fin||n,b)-Math.max(e.inicio,a);if(o>0)sue+=o;if(e.inicio>=a&&e.inicio<b)sies++}else if(e.tipo==='mov'&&e.inicio>=a&&e.inicio<b){mov+=movN(e);if(e.datos.ses)mses++}});
+  return{ml,tomas,pan,sue:sue/36e5,sies,mov,mses}}
 function periodo(off,N){
-  const t=Date.now(),B=Store.live().filter(e=>['toma','panal','sueno'].includes(e.tipo)),first=B.length?Math.min(...B.map(e=>e.inicio)):Infinity,days=[];
+  const t=Date.now(),tipos=!nacido()?['mov']:['toma','panal','sueno'],B=Store.live().filter(e=>tipos.includes(e.tipo)),first=B.length?Math.min(...B.map(e=>e.inicio)):Infinity,days=[];
   for(let i=off+N-1;i>=off;i--){const a=dayStart(t-i*864e5);days.push(Object.assign({a},dayStats(a)))}
   const v=days.filter(d=>d.a+864e5>first),k=v.length||1,S=m=>v.reduce((x,d)=>x+d[m],0)/k;
-  return{days,n:v.length,avg:{ml:S('ml'),tomas:S('tomas'),pan:S('pan'),sue:S('sue'),sies:S('sies')}}}
+  return{days,n:v.length,avg:{ml:S('ml'),tomas:S('tomas'),pan:S('pan'),sue:S('sue'),sies:S('sies'),mov:S('mov'),mses:S('mses')}}}
 function barSvg(days,m){
   const W=340,H=160,pl=32,pb=22,pt=8,mx=Math.max(...days.map(d=>d[m]),1)*1.1,bw=(W-pl-6)/days.length;let g='';
   for(let i=0;i<=3;i++){const v=mx*i/3,y=H-pb-v/mx*(H-pb-pt);g+='<line x1="'+pl+'" x2="'+(W-6)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)"/><text x="'+(pl-4)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+(m==='ml'?Math.round(v):Math.round(v*10)/10)+'</text>'}
@@ -105,11 +105,12 @@ function barSvg(days,m){
   return'<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Gráfico diario">'+g+'</svg>';
 }
 function vStats(){
-  const N=stP,cur=periodo(0,N),prev=periodo(N,N),F={ml:x=>Math.round(x)+' ml',tomas:fx,pan:fx,sue:fh,sies:fx};
+  const N=stP,cur=periodo(0,N),prev=periodo(N,N),F={ml:x=>Math.round(x)+' ml',tomas:fx,pan:fx,sue:fh,sies:fx,mov:fx,mses:fx};
+  const ks=!nacido()?['mov','mses']:['ml','tomas','pan','sue','sies'],mCur=ks.includes(stM)?stM:ks[0];
   let h='<div style="height:6px"></div>'+T2('stp',[[1,'Hoy'],[7,'7 días'],[30,'30 días']],N);
   if(!cur.n)return h+'<div class="card mute" style="text-align:center;padding:24px 14px">Aún no hay registros en este periodo.</div>';
-  h+='<div class="card"><div class="mute">'+(N===1?'Hoy frente a ayer (hoy aún no ha terminado)':'Media por día · '+cur.n+(cur.n===1?' día':' días')+' con registros')+'</div><table class="rt"><tr><th></th><th>'+(N===1?'Hoy':'Actual')+'</th><th>'+(N===1?'Ayer':'Anterior')+'</th></tr>'+Object.keys(MET).map(m=>'<tr><td>'+MET[m][0]+'</td><td><b>'+F[m](cur.avg[m])+'</b></td><td class="mute">'+(prev.n?F[m](prev.avg[m]):'Sin datos')+'</td></tr>').join('')+'</table></div>';
-  if(N>1)h+=''+T2('stm',Object.keys(MET).map(m=>[m,MET[m][0]]),stM,1)+'<div class="card"><div class="mute" style="margin-bottom:4px">'+MET[stM][0]+' por día'+(stM==='sue'?' (horas)':stM==='ml'?' (ml)':'')+'</div>'+barSvg(cur.days,stM)+'<div class="mute">Cada barra es un día; la última es hoy.</div></div>';
+  h+='<div class="card"><div class="mute">'+(N===1?'Hoy frente a ayer (hoy aún no ha terminado)':'Media por día · '+cur.n+(cur.n===1?' día':' días')+' con registros')+'</div><table class="rt"><tr><th></th><th>'+(N===1?'Hoy':'Actual')+'</th><th>'+(N===1?'Ayer':'Anterior')+'</th></tr>'+ks.map(m=>'<tr><td>'+MET[m][0]+'</td><td><b>'+F[m](cur.avg[m])+'</b></td><td class="mute">'+(prev.n?F[m](prev.avg[m]):'Sin datos')+'</td></tr>').join('')+'</table></div>';
+  if(N>1)h+=''+T2('stm',ks.map(m=>[m,MET[m][0]]),mCur,1)+'<div class="card"><div class="mute" style="margin-bottom:4px">'+MET[mCur][0]+' por día'+(mCur==='sue'?' (horas)':mCur==='ml'?' (ml)':'')+'</div>'+barSvg(cur.days,mCur)+'<div class="mute">Cada barra es un día; la última es hoy.</div></div>';
   return h+'<div class="mute" style="margin:6px 2px">Estos datos solo resumen lo que has registrado. No indican problemas médicos ni de desarrollo.</div>';
 }
 function vHis(){

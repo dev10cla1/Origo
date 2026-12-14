@@ -6,12 +6,21 @@ const ico={des:'<svg viewBox="0 0 24 24"><path d="M12 21V11M12 11C12 7 9 5 5 5c0
  cre:'<svg viewBox="0 0 24 24"><path d="M3 20h18M6 16l4-5 4 3 5-7"/></svg>',
  aju:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>'};
 let stC=null;
+function movN(e){return e.datos&&e.datos.ses?(+e.datos.cnt||0):1}
+function movUltTs(e){if(!e)return 0;if(e.datos&&e.datos.ses){if(!(e.datos.cnt>0))return 0;const a=e.datos.ts;return a&&a.length?a[a.length-1]:(e.fin||e.inicio)}return e.inicio}
 function state(){
   const L=Store.live(),t0=dayStart();
   if(stC&&stC.L===L&&stC.t0===t0)return stC; /* el reloj llama cada segundo: solo se recalcula si hay cambios o cambia el día */
   const tomas=L.filter(e=>e.tipo==='toma'),pan=L.filter(e=>e.tipo==='panal'&&e.inicio>=t0);
+  const movs=L.filter(e=>e.tipo==='mov'),movS=movs.find(e=>e.datos.ses&&!e.fin);
+  const movHoy=movs.filter(e=>e.inicio>=t0).reduce((a,e)=>a+movN(e),0);
+  let lastMov=0;movs.forEach(e=>{const t=movUltTs(e);if(t>lastMov)lastMov=t});
+  const t7=t0-6*864e5,m7=movs.filter(e=>e.inicio>=t7),movFirst=movs.length?Math.min(...movs.map(e=>e.inicio)):0;
+  const movDias=movFirst?Math.max(1,Math.min(7,Math.floor((t0-dayStart(movFirst))/864e5)+1)):0;
+  const movAvg7=movDias?m7.reduce((a,e)=>a+movN(e),0)/movDias:0;
   return stC={L,t0,last:tomas[0],tomasHoy:tomas.filter(e=>e.inicio>=t0),pan,
-    lastPan:L.find(e=>e.tipo==='panal'),S:L.find(e=>e.tipo==='sueno'&&!e.fin),lastSleep:L.find(e=>e.tipo==='sueno'&&e.fin)};
+    lastPan:L.find(e=>e.tipo==='panal'),S:L.find(e=>e.tipo==='sueno'&&!e.fin),lastSleep:L.find(e=>e.tipo==='sueno'&&e.fin),
+    movs,movS,movHoy,lastMov,movAvg7};
 }
 
 /* vCre: ver bloque de curvas OMS más abajo */
@@ -23,6 +32,7 @@ function vAju(){
 
 function bind(){
   if(tab==='hoy'&&$('bT')){$('bT').onclick=sheetToma;$('bP').onclick=panelPanal;$('bS').onclick=panelSueno}
+  if(tab==='hoy'&&$('bM')){$('bM').onclick=movRapido;$('bMd').onclick=sheetMov;$('bMs').onclick=movSesToggle}
   if(tab==='his'&&$('hd'))$('hd').onchange=e=>{dia=e.target.value;lim=LIM;render()};
   if(tab==='cre'&&$('addM'))$('addM').onclick=()=>ACT.medidas();
   if(tab==='mas'&&masSub==='aju'){

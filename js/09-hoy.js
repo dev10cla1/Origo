@@ -1,8 +1,8 @@
 /* ===== Rediseño: Hoy, Registros, Más ===== */
 const I=d=>'<svg viewBox="0 0 24 24">'+d+'</svg>';
-const IC={toma:I('<path d="M9 3h6M10 3v3h4V3M8 6h8v14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1zM8 12h8"/>'),panal:I('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),sueno:I('<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>'),temp:I('<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/>'),med:I('<path d="M10.5 20.5l-7-7a4.9 4.9 0 0 1 7-7l7 7a4.9 4.9 0 0 1-7 7zM8.5 8.5l7 7"/>'),medida:I('<path d="M3 20h18M6 16l4-5 4 3 5-7"/>'),alim:I('<path d="M12 21V11M12 11C12 7 9 5 5 5c0 4 2 6 7 6zM12 14c0-3 2-5 6-5 0 4-2 6-6 6z"/>'),momento:I('<path d="M12 21s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>'),prep:I('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>')};
-const GR={toma:'f',alim:'f',comida:'f',panal:'p',sueno:'s',temp:'h',med:'h',medida:'h',momento:'m'};
-const LK={formula:'fórmula',materna:'leche materna',pecho:'pecho'},PK={pis:'Pipí',caca:'Caca',ambos:'Pipí y caca',seco:'Seco'};
+const IC={toma:I('<path d="M9 3h6M10 3v3h4V3M8 6h8v14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1zM8 12h8"/>'),panal:I('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),sueno:I('<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>'),mov:I('<circle cx="12" cy="12" r="2.2"/><path d="M8.1 8.1a5.5 5.5 0 0 0 0 7.8M15.9 8.1a5.5 5.5 0 0 1 0 7.8M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>'),temp:I('<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/>'),med:I('<path d="M10.5 20.5l-7-7a4.9 4.9 0 0 1 7-7l7 7a4.9 4.9 0 0 1-7 7zM8.5 8.5l7 7"/>'),medida:I('<path d="M3 20h18M6 16l4-5 4 3 5-7"/>'),alim:I('<path d="M12 21V11M12 11C12 7 9 5 5 5c0 4 2 6 7 6zM12 14c0-3 2-5 6-5 0 4-2 6-6 6z"/>'),momento:I('<path d="M12 21s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>'),prep:I('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>')};
+const GR={toma:'f',alim:'f',comida:'f',panal:'p',sueno:'s',mov:'v',temp:'h',med:'h',medida:'h',momento:'m'};
+const LK={formula:'fórmula',materna:'leche materna',pecho:'pecho'},PK={pis:'Pipí',caca:'Caca',ambos:'Pipí y caca',seco:'Seco'},MK={mov:'Movimiento',patada:'Patada',giro:'Giro',hipo:'Hipo'},MI={suave:'Suave',normal:'Normal',fuerte:'Fuerte'};
 const LIM=60; /* filas de Registros que se pintan de una vez; «Ver más» suma otras LIM */
 let filt='all',dia='',masSub=null,lim=LIM;
 const dtl=t=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
@@ -12,6 +12,7 @@ function evInfo(e){const d=e.datos;switch(e.tipo){
   case'toma':return d.leche==='pecho'?['Pecho',[{i:'izquierdo',d:'derecho',a:'ambos'}[d.lado],d.min&&d.min+' min'].filter(Boolean).join(' · ')]:['Biberón',(d.ml?d.ml+' ml · ':'')+(LK[d.leche]||'')];
   case'panal':return[PK[d.k]||'Pañal',''];
   case'sueno':return['Sueño',e.fin?dur(e.fin-e.inicio):'En curso'];
+  case'mov':return d.ses?['Sesión de movimientos',[(d.cnt||0)+((d.cnt||0)===1?' movimiento':' movimientos'),e.fin?dur(e.fin-e.inicio):'En curso',d.nota&&esc(d.nota)].filter(Boolean).join(' · ')]:[MK[d.k]||'Movimiento',[MI[d.int],d.nota&&esc(d.nota)].filter(Boolean).join(' · ')];
   case'temp':return['Temperatura',d.c+' °C'+(d.m?' · '+MT[d.m]:'')+(d.nota?' · '+esc(d.nota):'')];
   case'med':return['Medicación',esc(d.farmaco)+' · '+d.ml+' ml'];
   case'medida':return['Medidas',[d.peso&&d.peso+' kg',d.talla&&d.talla+' cm',d.pc&&'PC '+d.pc+' cm'].filter(Boolean).join(' · ')];
@@ -39,25 +40,38 @@ const nacido=()=>{if(nacFut()&&!cfg.emb){cfg.emb=true;saveCfg()}return!cfg.nac||
 const diasParto=()=>Math.ceil((new Date(cfg.nac+'T00:00')-Date.now())/864e5);
 const semGest=()=>{const d=diasParto();return Math.min(42,Math.max(4,d>0?40-Math.ceil(d/7):40+Math.floor(-d/7)))};
 function vEmb(){
-  const hr=new Date().getHours(),sal=hr<6||hr>=21?'Buenas noches':hr<13?'Buenos días':'Buenas tardes',nom=cfg.nombre||'Bebé',d=diasParto(),sem=semGest(),tri=sem<=13?1:sem<=27?2:3,
+  const s=state(),n=Date.now(),nom=cfg.nombre||'Bebé',d=diasParto(),sem=semGest(),tri=sem<=13?1:sem<=27?2:3,
     tips=['Apunta las dudas que te vayan surgiendo para llevarlas a las consultas.','Buen momento para ir revisando la lista de preparativos y marcar lo que ya tienes.','Ve preparando la bolsa del hospital, instala la silla del coche y ten a mano la tarjeta sanitaria.'],
     P=prep(),act=P.filter(x=>x.s!=='no'),ok=act.filter(x=>x.s==='comp'||x.s==='reg'),pct=act.length?Math.round(ok.length/act.length*100):0,
-    ci=(cfg.citas||[]).filter(c=>new Date(c.f)-Date.now()>=7*864e5).sort((a,b)=>a.f<b.f?-1:1)[0],L=Store.live();
-  return'<div class="eb">'+hTop(nom,d>1?'Faltan '+d+' días':d===1?'Falta 1 día':'Ya es la fecha prevista',true)+'</section><div class="hsp"></div>'+
-  '<div class="card hero emb st-like" data-a="menu"><div class="row"><div style="font-weight:600">Semana '+sem+' · '+['primer','segundo','tercer'][tri-1]+' trimestre</div><span class="stm">Menú<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>'+
-  '<div class="bar" style="margin-top:10px"><i style="width:'+Math.round(sem/40*100)+'%"></i></div><div class="mute" style="margin-top:4px">'+(sem<=40?sem+' de 40 semanas · aproximado':'Pasada la fecha prevista')+'</div>'+
-  '<div class="tip">'+tips[tri-1]+'</div></div>'+
-  '<div class="card"><div class="row"><b>Preparativos</b><span class="mute">'+ok.length+' de '+act.length+' hechos</span></div><div class="bar"><i style="width:'+pct+'%;background:var(--ok)"></i></div><button class="sec" style="width:100%;margin-top:10px" data-a="prepir">Ver preparativos</button></div>'+
+    ci=(cfg.citas||[]).filter(c=>new Date(c.f)-n>=7*864e5).sort((a,b)=>a.f<b.f?-1:1)[0],
+    ses=s.movS,cnt=ses?ses.datos.cnt||0:0,semPct=Math.min(100,Math.round(sem/40*100)),
+    fxm=x=>(Math.round(x*10)/10).toString().replace('.',',');
+  return hTop(nom,d>1?'Faltan '+d+' días':d===1?'Falta 1 día':'Ya es la fecha prevista')+'<div class="hsp"></div>'+
+  '<div class="st" data-a="menu" role="button" aria-label="Abrir menú"><div class="row"><span class="stl"><i class="sd" id="msd" style="background:'+(ses?'#7fe0c4':'#f3a89e')+';box-shadow:0 0 0 4px '+(ses?'rgba(127,224,196,.22)':'rgba(243,168,158,.22)')+'"></i><span id="mwl">'+(ses?'Contando movimientos':'Semana '+sem+' · '+['primer','segundo','tercer'][tri-1]+' trimestre')+'</span></span><span class="stm">Menú<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>'+
+  '<div class="stv" id="mwk">'+(ses?cnt+' mov. · '+clock(n-ses.inicio):s.movHoy?s.movHoy+(s.movHoy===1?' movimiento hoy':' movimientos hoy'):'Sin movimientos hoy')+'</div>'+
+  '<div class="bar"><i id="mwbar" style="width:'+(ses?Math.min(100,cnt*10):semPct)+'%;background:'+(ses?'var(--hok)':'#f3a89e')+'"></i></div>'+
+  '<div class="sth" id="mwh">'+(ses?'Desde las '+hm(ses.inicio)+' · '+cnt+' de 10 orientativos':(sem<=40?sem+' de 40 semanas · aproximado':'Pasada la fecha prevista'))+'</div>'+
+  '<div class="stf"><span>Último <b id="mago">'+(s.lastMov?'hace '+dur(n-s.lastMov):'sin registros')+'</b></span><span>Hoy <b id="mhoy">'+s.movHoy+'</b></span></div></div>'+
+  '<div class="qk"><button id="bM" class="'+(ses?'run':'')+'">'+IQ.mov+'<span id="bMt">'+(ses?'+1 mov.':'Se mueve')+'</span></button><button id="bMd">'+IQ.movd+'Detalle</button><button id="bMs" class="'+(ses?'run':'')+'"><span id="bMsi">'+(ses?IQ.movstop:IQ.movs)+'</span><span id="bMst">'+(ses?'Terminar':'Contar')+'</span></button></div></section>'+
+  '<div class="hacc"><button data-a="otrosEmb">Más registros</button><button data-a="resumen">Resumen</button></div>'+
+  '<h2>Resumen del día</h2><div class="card sum"><div><b>'+s.movHoy+'</b><span class="mute">'+(s.movHoy===1?'movimiento':'movimientos')+'</span></div><div><b>'+(s.lastMov?hm(s.lastMov):'—')+'</b><span class="mute">último</span></div><div><b>'+(s.movAvg7?fxm(s.movAvg7):'—')+'</b><span class="mute">media 7 días</span></div></div>'+
+  '<div class="row"><h2>Actividad reciente</h2><button class="lnk" data-a="tab" data-v="his">Ver todo ›</button></div>'+
+  (s.L.length?'<div class="card" style="padding:2px 14px">'+s.L.slice(0,4).map(e=>evRow(e,false,true)).join('')+'</div>':'<div class="card mute" style="text-align:center;padding:20px 14px">Pulsa «Se mueve» arriba para anotarlo al instante.</div>')+
+  '<h2>Embarazo</h2><div class="card"><div class="row"><b>Preparativos</b><span class="mute">'+ok.length+' de '+act.length+' hechos</span></div><div class="bar"><i style="width:'+pct+'%;background:var(--ok)"></i></div><div class="mute" style="margin-top:10px">'+tips[tri-1]+'</div><button class="sec" style="width:100%;margin-top:10px" data-a="prepir">Ver preparativos</button></div>'+
   (ci?'<div class="card"><div class="mute">Próxima cita</div><b>'+esc(ci.t)+'</b><div class="mute">'+citaF(ci,1)+(ci.p?' · '+esc(ci.p):'')+'</div></div>':'')+
-  '<button class="sec" style="width:100%;padding:14px'+(d<1?';background:var(--acc);color:var(--on)':'')+'" data-a="nacio">Ya ha nacido</button></div>'+
-  (L.length?'<div class="row"><h2>Actividad reciente</h2><button class="lnk" data-a="tab" data-v="his">Ver todo ›</button></div><div class="card" style="padding:2px 14px">'+L.slice(0,4).map(e=>evRow(e,false,true)).join('')+'</div>':'')+pendientes();
+  pendientes()+
+  '<button class="sec" style="width:100%;padding:14px;margin-top:12px'+(d<1?';background:var(--acc);color:var(--on)':'')+'" data-a="nacio">Ya ha nacido</button>';
 }
 
 /* ===== Escena de Hoy: cabecera, nombre, tarjeta de estado y botones grandes ===== */
 const IQ={toma:'<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(16 24 24)"><rect x="20" y="2" width="8" height="8" rx="4" fill="#e3f8f1"/><rect x="16.5" y="8.5" width="15" height="6" rx="2.5" fill="#6fd3b4"/><rect x="15" y="14" width="18" height="31" rx="6.5" fill="#eafbf5"/><path d="M15 31h18v7.5a6.5 6.5 0 0 1-6.5 6.5h-5A6.5 6.5 0 0 1 15 38.5z" fill="#bdeedd"/><path d="M19 21h5M19 26h5M19 31h5" stroke="#5fc7a8" stroke-width="2.4" stroke-linecap="round"/></g></svg>',
  panal:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 15h38v6c0 11.5-8.5 20-19 20S5 32.5 5 21z" fill="#f5fbfd"/><rect x="4" y="10" width="40" height="8" rx="3.5" fill="#7fdcc0"/><path d="M10.5 22.5c4 2.2 6.8 6.8 7 13M37.5 22.5c-4 2.2-6.8 6.8-7 13" stroke="#5fc7a8" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="21" y="12" width="6" height="4" rx="2" fill="#e3f8f1"/></svg>',
  sueno:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M29 5a19 19 0 1 0 14 27A16 16 0 0 1 29 5z" fill="#f7c97f"/></svg>',
- sol:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="9.5" fill="#f7d77f"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M38.1 9.9l-4.2 4.2M14.1 33.9l-4.2 4.2" stroke="#f7d77f" stroke-width="3.2" stroke-linecap="round"/></svg>'};
+ sol:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="9.5" fill="#f7d77f"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M38.1 9.9l-4.2 4.2M14.1 33.9l-4.2 4.2" stroke="#f7d77f" stroke-width="3.2" stroke-linecap="round"/></svg>',
+ mov:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#f3a89e" stroke-width="2.4" opacity=".32"/><circle cx="24" cy="24" r="13" fill="none" stroke="#f3a89e" stroke-width="2.8" opacity=".62"/><circle cx="24" cy="24" r="7.5" fill="#f7c9bc"/><circle cx="24" cy="24" r="3.5" fill="#fff5f2"/></svg>',
+ movd:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="7" width="28" height="34" rx="7" fill="#eaf7fd"/><rect x="16" y="4" width="16" height="6" rx="3" fill="#7fdcc0"/><path d="M17 19h14M17 26h14M17 33h9" stroke="#5fc7a8" stroke-width="3" stroke-linecap="round"/></svg>',
+ movs:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="19" y="5" width="10" height="4" rx="2" fill="#f7c97f"/><circle cx="24" cy="27" r="15" fill="none" stroke="#f7c97f" stroke-width="3.6"/><path d="M24 19v8l5.5 3.5" stroke="#fde8be" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+ movstop:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="#7fe0c4" opacity=".24"/><circle cx="24" cy="24" r="15" fill="none" stroke="#7fe0c4" stroke-width="3.2"/><path d="M17 24.5l5 5 9.5-10.5" stroke="#eafbf5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'};
 const GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" fill-rule="evenodd"/></svg>';
 function hTop(nom,sub,emb){return'<section class="hx'+(emb?' emb':'')+'"><div class="htop"><div class="hb"><img src="'+MARK_SRC+'" height="40" alt="Origo"><img src="'+WORD_SRC+'" height="18" alt="" aria-hidden="true"></div></div><div class="hn"><div class="nm">'+esc(nom)+'</div><div class="ag"'+(emb?' id="cd"':'')+'>'+sub+'</div></div>'}
 function vHoy(){
@@ -75,27 +89,37 @@ function vHoy(){
   '<div class="row"><h2>Actividad reciente</h2><button class="lnk" data-a="tab" data-v="his">Ver todo ›</button></div>'+
   (s.L.length?'<div class="card" style="padding:2px 14px">'+s.L.slice(0,4).map(e=>evRow(e,false,true)).join('')+'</div>':'<div class="card mute" style="text-align:center;padding:20px 14px">Aún no hay registros. Usa los botones de arriba para empezar.</div>')+pendientes();
 }
-const FIL={f:['toma','alim','comida'],p:['panal'],s:['sueno'],h:['temp','med','medida']};
+const FIL={f:['toma','alim','comida'],p:['panal'],s:['sueno'],v:['mov'],h:['temp','med','medida']};
 /* Franja de un día (k = 'AAAA-MM-DD'): devuelve [html, resumen en texto]. El sueño que cruza la medianoche se reparte entre los dos días. */
 function franja(k){
-  const a=new Date(k+'T00:00').getTime(),b=a+864e5,n=Date.now(),pc=t=>(Math.max(0,Math.min(1,(t-a)/864e5))*100).toFixed(2);let h='',sm=0,nt=0,np=0;
+  const a=new Date(k+'T00:00').getTime(),b=a+864e5,n=Date.now(),pc=t=>(Math.max(0,Math.min(1,(t-a)/864e5))*100).toFixed(2);let h='',sm=0,nt=0,np=0,nv=0;
   const D=Store.dias(),sue=e=>{const f=e.fin||n;if(f>a&&e.inicio<b){const x=Math.max(e.inicio,a),y=Math.min(f,b);if(y>x){sm+=y-x;h+='<i class="fs" style="left:'+pc(x)+'%;width:'+((y-x)/864e5*100).toFixed(2)+'%"></i>'}}};
   /* Solo los registros de ese día (mapa por día) y los sueños que vienen de días anteriores (D.g, ya ordenados del más reciente al más antiguo) */
   (D.get(k)||[]).forEach(e=>{
     if(e.tipo==='sueno')sue(e);
-    else if(e.inicio>=a&&e.inicio<b){if(e.tipo==='toma'){nt++;h+='<i class="ft" style="left:'+pc(e.inicio)+'%"></i>'}else if(e.tipo==='panal'){np++;h+='<i class="fp" style="left:'+pc(e.inicio)+'%"></i>'}}});
+    else if(e.tipo==='mov'){
+      nv+=movN(e);
+      if(e.datos.ses){
+        const f=e.fin||n,x=Math.max(e.inicio,a),y=Math.min(f,b);
+        if(y>x)h+='<i class="fvs" style="left:'+pc(x)+'%;width:'+Math.max(.8,(y-x)/864e5*100).toFixed(2)+'%"></i>';
+        (e.datos.ts||[]).forEach(t=>{if(t>=a&&t<b)h+='<i class="fv" style="left:'+pc(t)+'%"></i>'});
+      }else if(e.inicio>=a&&e.inicio<b)h+='<i class="fv" style="left:'+pc(e.inicio)+'%"></i>';
+    }else if(e.inicio>=a&&e.inicio<b){if(e.tipo==='toma'){nt++;h+='<i class="ft" style="left:'+pc(e.inicio)+'%"></i>'}else if(e.tipo==='panal'){np++;h+='<i class="fp" style="left:'+pc(e.inicio)+'%"></i>'}}});
   D.g.forEach(e=>{if(e.inicio<a)sue(e)});
-  if(!sm&&!nt&&!np)return['',''];
+  if(!sm&&!nt&&!np&&!nv)return['',''];
   if(n>a&&n<b)h+='<i class="fn" style="left:'+pc(n)+'%"></i>';
-  const tx=[sm?'Sueño '+dur(sm).replace(' min','').replace(' h ',' h ')+(sm<36e5?' min':''):'',nt?nt+(nt===1?' toma':' tomas'):'',np?np+(np===1?' pañal':' pañales'):''].filter(Boolean).join(' · ');
+  const tx=[nv?nv+' mov.':'',sm?'Sueño '+dur(sm).replace(' min','').replace(' h ',' h ')+(sm<36e5?' min':''):'',nt?nt+(nt===1?' toma':' tomas'):'',np?np+(np===1?' pañal':' pañales'):''].filter(Boolean).join(' · ');
   return['<div class="fj" role="img" aria-label="Día en 24 horas: '+tx+'">'+h+'</div><div class="fjx" aria-hidden="true"><span>0 h</span><span>6</span><span>12</span><span>18</span><span>24</span></div>',tx]}
 function vCrono(){
-  let L=dia?Store.dias().get(dia)||[]:Store.live();if(filt!=='all')L=L.filter(e=>FIL[filt].includes(e.tipo));
+  const allL=Store.live(),hasMov=!nacido()||allL.some(e=>e.tipo==='mov');
+  const fOpts=[['all','Todo']].concat(hasMov?[['v','Movimientos']]:[],nacido()||allL.some(e=>['toma','alim','comida','panal','sueno'].includes(e.tipo))?[['f','Alimentación'],['p','Pañales'],['s','Sueño']]:[], [['h','Salud']]);
+  if(!fOpts.some(x=>x[0]===filt))filt='all';
+  let L=dia?Store.dias().get(dia)||[]:allL;if(filt!=='all')L=L.filter(e=>FIL[filt].includes(e.tipo));
   const tot=L.length,mas=!dia&&tot>lim;if(!dia)L=L.slice(0,lim); /* un día se pinta entero; la lista general, por tramos */
-  let h='<div style="height:8px"></div>'+T2('filt',[['all','Todo'],['f','Alimentación'],['p','Pañales'],['s','Sueño'],['h','Salud']],filt,1)+'<div class="row" style="align-items:flex-end"><label style="flex:1">Ver un día<input id="hd" type="date" value="'+dia+'" style="margin:4px 0 0"></label>'+(dia?'<button class="sec" data-a="hdclr" style="margin-bottom:0">Ver todo</button>':'')+'</div>';
+  let h='<div style="height:8px"></div>'+T2('filt',fOpts,filt,1)+'<div class="row" style="align-items:flex-end"><label style="flex:1">Ver un día<input id="hd" type="date" value="'+dia+'" style="margin:4px 0 0"></label>'+(dia?'<button class="sec" data-a="hdclr" style="margin-bottom:0">Ver todo</button>':'')+'</div>';
   if(!L.length)return h+'<div class="card mute" style="text-align:center;padding:24px 14px;margin-top:12px">'+(dia||filt!=='all'?'No hay registros con este filtro.':'Aún no hay registros. Empieza desde Hoy.')+'</div>';
   const hoy=dkey(0),ayer=dkey(-1);let cur='',open=false;
-  h+='<div class="fjl" aria-hidden="true"><span><i class="fs"></i>Sueño</span><span><i class="ft"></i>Toma</span><span><i class="fp"></i>Pañal</span></div>';
+  h+='<div class="fjl" aria-hidden="true">'+(hasMov?'<span><i class="fv"></i>Movimiento</span>':'')+(nacido()||allL.some(e=>['toma','panal','sueno'].includes(e.tipo))?'<span><i class="fs"></i>Sueño</span><span><i class="ft"></i>Toma</span><span><i class="fp"></i>Pañal</span>':'')+'</div>';
   L.forEach(e=>{const k=new Date(e.inicio).toLocaleDateString('sv-SE');if(k!==cur){if(open)h+='</div>';cur=k;open=true;const fj=franja(k);h+='<div class="day"><span>'+(k===hoy?'Hoy':k===ayer?'Ayer':new Date(e.inicio).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))+'</span><span class="dsm">'+fj[1]+'</span></div>'+fj[0]+'<div class="card" style="padding:2px 14px">'}h+=evRow(e)});
   return h+(open?'</div>':'')+(mas?'<button class="sec" data-a="crmas" style="width:100%;margin-top:12px">Ver más</button><div class="mute" style="text-align:center;margin-top:6px;font-size:13px">'+lim+' de '+tot+' registros</div>':'');
 }
@@ -136,13 +160,27 @@ Object.assign(ACT,{
   pn(k){closeSheet();addEv('panal',{k},0,'Pañal registrado: '+PK[k].toLowerCase())},
   elim(id){closeSheet();Store.patch(id,{borrado:true});toast('Registro eliminado',()=>Store.patch(id,{borrado:false}))},
   otros(){panel('<h2 style="margin-top:0">Más registros</h2><div class="pg"><button data-a="temp">'+IC.temp+'Temperatura</button><button data-a="'+(pautas().length?'dosis':'pauta')+'">'+IC.med+(pautas().length?'Medicación':'Añadir pauta')+'</button><button data-a="medidas">'+IC.medida+'Peso y medidas</button><button data-a="ali">'+IC.alim+'Alimento nuevo</button><button data-a="mom">'+IC.momento+'Momento</button><button data-a="tab" data-v="cre">'+IC.medida+'Salud</button></div>')},
+  otrosEmb(){panel('<h2 style="margin-top:0">Más registros</h2><div class="pg"><button data-a="mom">'+IC.momento+'Recuerdo</button><button data-a="cita">'+ISG.cal+'Cita médica</button><button data-a="preg">'+IC.prep+'Pregunta</button><button data-a="temp">'+IC.temp+'Temperatura</button></div>')},
   medidas(){sheet('<h2 style="margin-top:0">Medidas</h2><label>Peso (kg)</label><input id="mp" type="number" step="0.01" inputmode="decimal"><label>Talla (cm)</label><input id="mt" type="number" step="0.1" inputmode="decimal"><label>Perímetro craneal (cm)</label><input id="mc" type="number" step="0.1" inputmode="decimal"><label>Fecha</label><input id="md" type="date" value="'+new Date().toISOString().slice(0,10)+'">',()=>{
     const d={peso:+$('mp').value||null,talla:+$('mt').value||null,pc:+$('mc').value||null};
     if(!d.peso&&!d.talla&&!d.pc)return false;
     const e=Store.add({tipo:'medida',inicio:new Date($('md').value+'T12:00').getTime(),fin:null,datos:d});toast('Medidas guardadas',()=>Store.patch(e.id,{borrado:true}))});},
   resumen(){
-    const s=state(),n=Date.now(),t24=n-864e5,sl=s.L.filter(e=>e.tipo==='sueno'&&e.fin&&e.fin>t24),tot=sl.reduce((a,e)=>a+e.fin-Math.max(e.inicio,t24),0),T=s.L.find(e=>e.tipo==='temp'),mo=s.L.find(e=>e.tipo==='momento'||(e.tipo==='alim'&&e.datos.nota)),ci=(cfg.citas||[]).filter(c=>new Date(c.f)>n).sort((a,b)=>a.f<b.f?-1:1)[0];
+    const s=state(),n=Date.now(),t24=n-864e5,mo=s.L.find(e=>e.tipo==='momento'||(e.tipo==='alim'&&e.datos.nota)),ci=(cfg.citas||[]).filter(c=>new Date(c.f)>n).sort((a,b)=>a.f<b.f?-1:1)[0];
     const row=(a,b)=>'<div class="it"><span>'+a+'</span><span class="mute" style="text-align:right;max-width:62%">'+b+'</span></div>';
+    if(!nacido()){
+      const d=diasParto(),sem=semGest(),ultS=s.movs.find(e=>e.datos.ses),fxm=x=>(Math.round(x*10)/10).toString().replace('.',',');
+      return panel('<h2 style="margin-top:0">Resumen de '+esc(cfg.nombre||'Bebé')+'</h2><div class="mute">Con los registros de ORIGO a las '+hm(n)+'</div>'+
+        porHoy(s.L)+
+        row('Embarazo','Semana '+sem+(d>0?' · faltan '+d+(d===1?' día':' días'):''))+
+        row('Movimientos hoy',s.movHoy?s.movHoy+(s.movHoy===1?' movimiento':' movimientos'):'Sin registros')+
+        row('Último movimiento',s.lastMov?hm(s.lastMov)+' · hace '+dur(n-s.lastMov):'Sin registros')+
+        row('Media últimos 7 días',s.movAvg7?fxm(s.movAvg7)+' al día':'Sin datos')+
+        (ultS?row('Última sesión',ultS.fin?(ultS.datos.cnt||0)+' mov. en '+dur(ultS.fin-ultS.inicio):'En curso · '+(ultS.datos.cnt||0)+' mov.'):'')+
+        (mo?row('Último recuerdo',esc(mo.datos.t||'Foto')):'')+
+        (ci?row('Próxima cita',esc(ci.t)+' · '+citaF(ci)):''),'Cerrar');
+    }
+    const sl=s.L.filter(e=>e.tipo==='sueno'&&e.fin&&e.fin>t24),tot=sl.reduce((a,e)=>a+e.fin-Math.max(e.inicio,t24),0),T=s.L.find(e=>e.tipo==='temp');
     panel('<h2 style="margin-top:0">Resumen de '+esc(cfg.nombre||'Bebé')+'</h2><div class="mute">Con los registros de ORIGO a las '+hm(n)+'</div>'+
       porHoy(s.L)+row('Última toma',s.last?hm(s.last.inicio)+' · hace '+dur(n-s.last.inicio)+(s.last.datos.ml?' · '+s.last.datos.ml+' ml':'')+porTxt(s.last):'Sin registros')+
       row('Último pañal',s.lastPan?hm(s.lastPan.inicio)+' · '+PK[s.lastPan.datos.k]+porTxt(s.lastPan):'Sin registros')+
@@ -158,12 +196,21 @@ Object.assign(ACT,{
     if(t==='toma'){f=tomaCampos(d)+H;save=()=>{const q=tomaLee();if(q.leche!=='pecho'){delete d.lado;delete d.min}Object.assign(d,q)}}
     else if(t==='panal'){f=chips('pk',[['pis','Pipí'],['caca','Caca'],['ambos','Ambos'],['seco','Seco']],d.k)+H;save=()=>{d.k=chipVal('pk')||d.k}}
     else if(t==='sueno')f=H+'<label>Fin</label><input id="ef" type="datetime-local" value="'+(e.fin?dtl(e.fin):'')+'"><div class="mute" style="margin:-4px 0 10px">Déjalo vacío si sigue durmiendo.</div>';
+    else if(t==='mov'){
+      if(d.ses){
+        f='<label>Movimientos contados</label><input id="mcnt" type="number" inputmode="numeric" value="'+(d.cnt||0)+'">'+H+'<label>Fin</label><input id="ef" type="datetime-local" value="'+(e.fin?dtl(e.fin):'')+'"><div class="mute" style="margin:-4px 0 10px">Déjalo vacío si la sesión sigue en curso.</div><label>Nota (opcional)</label><input id="mno" value="'+esc(d.nota)+'">';
+        save=()=>{d.cnt=Math.max(0,parseInt($('mcnt').value)||0);d.nota=$('mno').value.trim()};
+      }else{
+        f='<label>Tipo</label>'+chips('mk',[['mov','Movimiento'],['patada','Patada'],['giro','Giro'],['hipo','Hipo']],d.k||'mov')+'<label>Intensidad</label>'+chips('mi',[['suave','Suave'],['normal','Normal'],['fuerte','Fuerte']],d.int||'')+'<label>Nota (opcional)</label><input id="mno" value="'+esc(d.nota)+'">'+H;
+        save=()=>{d.k=chipVal('mk')||d.k||'mov';d.int=chipVal('mi')||'';d.nota=$('mno').value.trim()};
+      }
+    }
     else if(t==='temp'){f='<label>Grados (°C)</label><input id="tc" type="number" step="0.1" inputmode="decimal" value="'+esc(d.c)+'"><label>Método</label>'+chips('tm',[['ax','Axilar'],['oi','Oído'],['fr','Frente'],['re','Rectal']],d.m||'')+'<label>Síntomas o notas</label><input id="tn" value="'+esc(d.nota)+'">'+H;save=()=>{d.c=+$('tc').value||d.c;d.m=chipVal('tm')||d.m;d.nota=$('tn').value.trim()}}
     else if(t==='med'){f='<label>Dosis (ml)</label><input id="md1" type="number" step="0.1" inputmode="decimal" value="'+esc(d.ml)+'">'+H;save=()=>{d.ml=+$('md1').value||d.ml}}
     else if(t==='medida'){f='<label>Peso (kg)</label><input id="mp" type="number" step="0.01" inputmode="decimal" value="'+esc(d.peso)+'"><label>Talla (cm)</label><input id="mtl" type="number" step="0.1" inputmode="decimal" value="'+esc(d.talla)+'"><label>Perímetro craneal (cm)</label><input id="mc" type="number" step="0.1" inputmode="decimal" value="'+esc(d.pc)+'">'+H;save=()=>{d.peso=+$('mp').value||null;d.talla=+$('mtl').value||null;d.pc=+$('mc').value||null}}
     else if(t==='momento'){pendFoto=null;f=chips('mcat',DCAT,d.cat||'anec')+'<label>Texto</label><textarea id="mt">'+esc(d.t)+'</textarea>'+(d.foto&&FOT[d.foto]?'<img src="'+FOT[d.foto]+'" alt="" style="width:100%;border-radius:12px;margin-bottom:8px"><button class="sec bad" style="width:100%;margin-bottom:10px" data-a="fotodel" data-v="'+id+'">Quitar foto</button>':'<label>Foto (opcional)</label><input id="mfo" type="file" accept="image/*"><div id="mfp"></div>')+H;save=()=>{d.t=$('mt').value.trim();d.cat=chipVal('mcat')||d.cat;if(pendFoto){const fid='f'+Date.now().toString(36);FOT[fid]=pendFoto;if(saveFot())d.foto=fid;else{delete FOT[fid];toast('No hay espacio para más fotos',null)}}}}
     sheet('<h2 style="margin-top:0">'+evInfo(e)[0]+'</h2>'+(quien(e)?'<div class="mute" style="margin:-6px 0 10px">Registrado por '+esc(quien(e))+'</div>':'')+del+f,()=>{
       const ini=new Date($('eh').value).getTime();if(!ini)return false;let fin=e.fin;
-      if(t==='sueno'){const v=$('ef').value;fin=v?new Date(v).getTime():null;if(fin&&fin<ini)return false}
+      if(t==='sueno'||(t==='mov'&&d.ses)){const v=$('ef').value;fin=v?new Date(v).getTime():null;if(fin&&fin<ini)return false}
       save();Store.patch(id,{inicio:ini,fin,datos:d})})}
 });
