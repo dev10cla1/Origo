@@ -47,7 +47,7 @@ function vEmb(){
     ses=s.movS,cnt=ses?ses.datos.cnt||0:0,semPct=Math.min(100,Math.round(sem/40*100)),
     fxm=x=>(Math.round(x*10)/10).toString().replace('.',',');
   return hTop(nom,d>1?'Faltan '+d+' días':d===1?'Falta 1 día':'Ya es la fecha prevista')+'<div class="hsp"></div>'+
-  '<div class="st" data-a="menu" role="button" aria-label="Abrir menú"><div class="row"><span class="stl"><i class="sd" id="msd" style="background:'+(ses?'#7fe0c4':'#f3a89e')+';box-shadow:0 0 0 4px '+(ses?'rgba(127,224,196,.22)':'rgba(243,168,158,.22)')+'"></i><span id="mwl">'+(ses?'Contando movimientos':'Semana '+sem+' · '+['primer','segundo','tercer'][tri-1]+' trimestre')+'</span></span><span class="stm">Menú<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>'+
+  '<div class="st" data-a="menu" role="button" tabindex="0" aria-label="Abrir menú"><div class="row"><span class="stl"><i class="sd" id="msd" style="background:'+(ses?'#7fe0c4':'#f3a89e')+';box-shadow:0 0 0 4px '+(ses?'rgba(127,224,196,.22)':'rgba(243,168,158,.22)')+'"></i><span id="mwl">'+(ses?'Contando movimientos':'Semana '+sem+' · '+['primer','segundo','tercer'][tri-1]+' trimestre')+'</span></span><span class="stm">Menú<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div>'+
   '<div class="stv" id="mwk">'+(ses?cnt+' mov. · '+clock(n-ses.inicio):s.movHoy?s.movHoy+(s.movHoy===1?' movimiento hoy':' movimientos hoy'):'Sin movimientos hoy')+'</div>'+
   '<div class="bar"><i id="mwbar" style="width:'+(ses?Math.min(100,cnt*10):semPct)+'%;background:'+(ses?'var(--hok)':'#f3a89e')+'"></i></div>'+
   '<div class="sth" id="mwh">'+(ses?'Desde las '+hm(ses.inicio)+' · '+cnt+' de 10 orientativos':(sem<=40?sem+' de 40 semanas · aproximado':'Pasada la fecha prevista'))+'</div>'+
@@ -81,11 +81,12 @@ function vHoy(){
   const ml=s.tomasHoy.reduce((a,e)=>a+(e.datos.ml||0),0),sl=s.L.filter(e=>e.tipo==='sueno'&&(e.fin||n)>t0),sm=sl.reduce((a,e)=>a+(e.fin||n)-Math.max(e.inicio,t0),0);
   const pd=s.lastPan?PK[s.lastPan.datos.k]:'',td=s.last?evInfo(s.last)[1]:'';
   return hTop(nom,ageTxt2())+'<div class="hsp"></div>'+
-  '<div class="st" data-a="menu" role="button" aria-label="Abrir menú"><div class="row"><span class="stl"><i class="sd" id="sd"></i><span id="wkl">Estado</span></span><span class="stm">Menú<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div><div class="stv" id="wk">—</div><div class="bar"><i id="wbar"></i></div><div class="sth" id="wkh"></div>'+
+  '<div class="st" data-a="menu" role="button" tabindex="0" aria-label="Abrir menú"><div class="row"><span class="stl"><i class="sd" id="sd"></i><span id="wkl">Estado</span></span><span class="stm">Menú<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div><div class="stv" id="wk">—</div><div class="bar"><i id="wbar"></i></div><div class="sth" id="wkh"></div>'+
   '<div class="stf"><span>Toma <b id="ago">'+(s.last?'—':'sin registros')+'</b></span><span>Pañal <b id="pago">'+(s.lastPan?'—':'sin registros')+'</b></span></div></div>'+
   '<div class="qk"><button id="bT">'+IQ.toma+'Toma</button><button id="bP">'+IQ.panal+'Pañal</button><button id="bS" class="'+(s.S?'run':'')+'"><span id="bSi">'+(s.S?IQ.sol:IQ.sueno)+'</span><span id="bSt">'+(s.S?'Despertó':'Sueño')+'</span></button></div></section>'+
   '<div class="hacc"><button data-a="otros">Más registros</button><button data-a="resumen">Resumen</button></div>'+
   '<h2>Resumen del día</h2><div class="card sum"><div><b>'+s.tomasHoy.length+'</b><span class="mute">'+(ml?ml+' ml':'tomas')+'</span></div><div><b>'+s.pan.length+'</b><span class="mute">'+(s.pan.length?pis+' pipí · '+caca+' caca':'pañales')+'</span></div><div><b>'+(sm?dur(sm).replace(' min','m').replace(' h ','h '):'0')+'</b><span class="mute">'+sl.length+(sl.length===1?' siesta':' siestas')+'</span></div></div>'+
+  '<div id="ritmo">'+informeLocal()+'</div>'+
   '<div class="row"><h2>Actividad reciente</h2><button class="lnk" data-a="tab" data-v="his">Ver todo ›</button></div>'+
   (s.L.length?'<div class="card" style="padding:2px 14px">'+s.L.slice(0,4).map(e=>evRow(e,false,true)).join('')+'</div>':'<div class="card mute" style="text-align:center;padding:20px 14px">Aún no hay registros. Usa los botones de arriba para empezar.</div>')+pendientes();
 }

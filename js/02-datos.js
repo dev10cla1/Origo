@@ -29,3 +29,15 @@ const Store={
 };
 let cfg=(()=>{try{const c=JSON.parse(localStorage.getItem('bebe.cfg')||'{}');return c&&typeof c==='object'&&!Array.isArray(c)?c:{}}catch(_){return{}}})();
 const saveCfg=()=>{guardaLocal('bebe.cfg',JSON.stringify(cfg));pushCfg()};
+
+function leerJSON(texto){
+  return JSON.parse(texto,(k,v)=>{
+    if(['__proto__','constructor','prototype'].includes(k))throw new Error('Clave no admitida');
+    return v;
+  });
+}
+function eventoValido(e){
+  return e && typeof e.id==='string' && /^[a-zA-Z0-9_-]+$/.test(e.id) &&
+    typeof e.tipo==='string' && Number.isFinite(e.inicio) &&
+    e.datos && typeof e.datos==='object' && !Array.isArray(e.datos);
+}

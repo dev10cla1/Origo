@@ -126,7 +126,7 @@ const fmtCod=c=>String(c||'').slice(0,4)+'-'+String(c||'').slice(4);
 const conTiempo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
 function gateFamilia(){
   const hay=Store.ev.length>0||!!cfg.nombre;
-  gate('<h2 style="margin-top:0;text-align:center">Tu familia</h2><label>Tu nombre (se verá en cada registro)</label><input id="gn" placeholder="Por ejemplo, Iván" value="'+esc(Sync.nombres[Sync.uid]||'')+'">'+
+  gate('<h2 style="margin-top:0;text-align:center">Tu familia</h2><label>Tu nombre (se verá en cada registro)</label><input id="gn" maxlength="80" placeholder="Por ejemplo, Iván" value="'+esc(Sync.nombres[Sync.uid]||'')+'">'+
     '<div class="card" style="background:var(--bg);margin-top:8px"><b>Soy el primero</b><div class="mute" style="margin:4px 0 10px">Crea la familia'+(hay?' y sube los datos que ya hay en este móvil':'')+'. Después invitarás al otro progenitor con un código.</div><button class="sec" id="gc" style="width:100%;background:var(--acc);color:var(--on)">Crear familia</button></div>'+
     '<div class="card" style="background:var(--bg)"><b>Me han invitado</b><div class="mute" style="margin:4px 0 6px">Escribe el código que aparece en Ajustes del otro móvil.'+(hay?' Los datos de este móvil se sustituirán por los de la familia (exporta antes una copia si los necesitas).':'')+'</div><input id="gj" placeholder="ABCD-EFGH" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px"><button class="sec" id="gu" style="width:100%">Unirme</button></div>'+
     '<button class="sec" id="gx" style="width:100%;background:none">Salir de esta cuenta</button>');
@@ -146,10 +146,15 @@ function gateFamilia(){
       ['bebe.ev','bebe.cfg','bebe.fotos','origo.pend','origo.seen','origo.base'].forEach(k=>localStorage.removeItem(k));
       Store.ev=[];Object.keys(cfg).forEach(k=>delete cfg[k]);Object.keys(FOT).forEach(k=>delete FOT[k]);Sync.pend.clear();
       await arrancar(c,false);endGate();toast('Te has unido a la familia',null)}
-    catch(x){busy('gu',false);gmsg(x.code==='timeout'?'Necesitas conexión a internet para unirte':x.code&&x.code.includes('permission')||x.code==='not-found'?'Código no válido o ya estás en esa familia':'No se pudo unir ('+(x.code||'error')+')')}};
+    catch(x){busy('gu',false);gmsg(x.code==='timeout'?'Necesitas conexión a internet para unirte':x.code&&x.code.includes('permission')||x.code==='not-found'?'Invitación cerrada, código no válido o ya perteneces a la familia':'No se pudo unir ('+(x.code||'error')+')')}};
 }
-async function salir(){try{Sync.unsub.forEach(u=>u());await Sync.F.signOut(Sync.auth)}catch(_){}
-  Object.keys(localStorage).filter(k=>/^(bebe|origo)\./.test(k)&&k!=='origo.email').forEach(k=>localStorage.removeItem(k));location.reload()}
+async function salir(){
+  if(Sync.saliendo)return;
+  Sync.saliendo=true;
+  try{await Sync.F.signOut(Sync.auth)}
+  catch(_){Sync.saliendo=false;toast('No se pudo cerrar la sesión. Inténtalo de nuevo.',null);return}
+  Sync.unsub.forEach(u=>u());
+  Object.keys(localStorage).filter(k=>/^(bebe|origo)\./.test(k)).forEach(k=>localStorage.removeItem(k));location.reload()}
 
 /* --- conexión: escuchar cambios de la familia y de los registros --- */
 async function arrancar(fid,subirTodo){
@@ -160,14 +165,14 @@ async function arrancar(fid,subirTodo){
   Sync.pend.clear();savePend();syncFot();
   Sync.unsub.forEach(u=>u());Sync.unsub=[];
   Sync.unsub.push(F.onSnapshot(F.doc(db,'familias',fid),s=>{
-    if(!s.exists())return;const d=s.data();Sync.miembros=d.miembros||[];Sync.nombres=d.nombres||{};LS.set('origo.miem',Sync.miembros);LS.set('origo.nom',Sync.nombres);
+    if(!s.exists())return;const d=s.data();Sync.vence=(d.invitacion?.toMillis?.()||0)+900000;Sync.miembros=d.miembros||[];Sync.nombres=d.nombres||{};LS.set('origo.miem',Sync.miembros);LS.set('origo.nom',Sync.nombres);
     mergeCfg(d.cfg||{});theme();softRender();
     if(!Sync.firstFam){Sync.firstFam=true;checkOnboard()}
   },e=>{fbErr(e);if(String(e.code).includes('permission')&&!Sync.gate){Sync.ready=false;gateFamilia()}}));
   const desde=Math.max(0,LS.get('origo.seen',0)-120000);
   Sync.unsub.push(F.onSnapshot(F.query(F.collection(db,'familias',fid,'eventos'),F.where('act','>',F.Timestamp.fromMillis(desde))),q=>{
     let seen=LS.get('origo.seen',0),ch=false;
-    q.docChanges().forEach(c=>{if(c.type==='removed')return;const d=c.doc.data();let e;try{e=JSON.parse(d.j)}catch(_){return}e.id=c.doc.id;
+    q.docChanges().forEach(c=>{if(c.type==='removed')return;const d=c.doc.data();let e;try{e=leerJSON(d.j);if(!eventoValido(e)||e.tipo!==d.tipo||e.inicio!==d.inicio)return}catch(_){return}e.id=c.doc.id;
       const cur=Store.ev.find(x=>x.id===e.id),je=JSON.stringify(e);
       if(!cur){Store.ev.push(e);ch=true}else if(JSON.stringify(cur)!==je){Object.keys(cur).forEach(k=>{if(!(k in e))delete cur[k]});Object.assign(cur,e);ch=true}
       if(!c.doc.metadata.hasPendingWrites&&d.act&&d.act.toMillis)seen=Math.max(seen,d.act.toMillis())});
@@ -184,9 +189,9 @@ async function iniciarFirebase(){
     try{Sync.db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()}),ignoreUndefinedProperties:true})}
     catch(_){Sync.db=F.getFirestore(app)}
     F.onAuthStateChanged(Sync.auth,async u=>{
-      if(Sync.local)return;
+      if(Sync.local||Sync.saliendo)return;
       if(!u){Sync.ready=false;if(Sync.uid&&Sync.fid){Sync.uid=null;return salir()}return gateLogin()}
-      if(Sync.uid&&Sync.uid!==u.uid){Object.keys(localStorage).filter(k=>/^(bebe|origo)\./.test(k)&&k!=='origo.email').forEach(k=>localStorage.removeItem(k));location.reload();return}
+      if(Sync.uid&&Sync.uid!==u.uid){Object.keys(localStorage).filter(k=>/^(bebe|origo)\./.test(k)).forEach(k=>localStorage.removeItem(k));location.reload();return}
       Sync.uid=u.uid;LS.set('origo.uid',u.uid);if(u.email){Sync.email=u.email;LS.set('origo.email',u.email)}Store.ev.forEach(e=>{if(!e.por&&!Sync.fid)e.por=u.uid});
       let fid=Sync.fid;
       if(!fid){try{const s=await F.getDoc(F.doc(Sync.db,'usuarios',u.uid));fid=s.exists()&&s.data().fid}catch(_){}}

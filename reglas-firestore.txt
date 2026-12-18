@@ -1,35 +1,62 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
     function dentro() { return request.auth != null; }
     function esMiembro(fid) {
       return dentro() && request.auth.uid in get(/databases/$(database)/documents/familias/$(fid)).data.miembros;
     }
-
-    // Cada persona solo ve qué familia es la suya
     match /usuarios/{uid} {
-      allow read, write: if dentro() && request.auth.uid == uid;
+      allow get, delete: if dentro() && request.auth.uid == uid;
+      allow create, update: if dentro() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['fid'])
+        && esMiembro(request.resource.data.fid);
     }
-
     match /familias/{fid} {
-      allow read: if dentro() && request.auth.uid in resource.data.miembros;
-      allow create: if dentro() && request.resource.data.miembros == [request.auth.uid];
-      // Un miembro puede cambiarlo todo; alguien con el código solo puede añadirse a sí mismo
-      allow update: if dentro() && (
-        request.auth.uid in resource.data.miembros
-        || (
-          resource.data.miembros.size() < 6
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros', 'nombres'])
+      function nombreValido() {
+        let nombre = request.resource.data.nombres[request.auth.uid];
+        return nombre is string && nombre.size() > 0 && nombre.size() <= 80;
+      }
+      function invitado() {
+        return !(request.auth.uid in resource.data.miembros)
+          && resource.data.miembros.size() < 6
+          && resource.data.invitacion is timestamp
+          && request.time < resource.data.invitacion + duration.value(15, 'm')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros','nombres'])
           && request.resource.data.miembros == resource.data.miembros.concat([request.auth.uid])
           && request.resource.data.nombres.diff(resource.data.nombres).affectedKeys().hasOnly([request.auth.uid])
-        )
-      );
-      allow delete: if false;
-
-      // Registros y fotos: solo los miembros de la familia
-      match /{coleccion}/{docId} {
-        allow read, write: if esMiembro(fid);
+          && nombreValido();
+      }
+      allow get: if dentro() && request.auth.uid in resource.data.miembros;
+      allow create: if dentro() && fid.matches('^[A-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['miembros','nombres','cfg','creado'])
+        && request.resource.data.miembros == [request.auth.uid]
+        && request.resource.data.nombres.keys().hasOnly([request.auth.uid])
+        && nombreValido() && request.resource.data.cfg is map
+        && request.resource.data.creado == request.time;
+      allow update: if dentro() && (
+        (request.auth.uid in resource.data.miembros
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cfg'])
+          && request.resource.data.cfg is map)
+        || (request.auth.uid == resource.data.miembros[0]
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invitacion'])
+          && (request.resource.data.invitacion == null || request.resource.data.invitacion == request.time))
+        || invitado());
+      match /eventos/{id} {
+        allow read: if esMiembro(fid);
+        allow create, update: if esMiembro(fid)
+          && request.resource.data.keys().hasOnly(['tipo','inicio','borrado','por','j','act'])
+          && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 40
+          && request.resource.data.inicio is number && request.resource.data.borrado is bool
+          && request.resource.data.j is string && request.resource.data.j.size() <= 500000
+          && request.resource.data.act == request.time;
+      }
+      match /fotos/{id} {
+        allow read, delete: if esMiembro(fid);
+        allow create, update: if esMiembro(fid)
+          && request.resource.data.keys().hasOnly(['d','act'])
+          && request.resource.data.act == request.time
+          && request.resource.data.d is string && request.resource.data.d.size() <= 1000000
+          && request.resource.data.d.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+');
       }
     }
   }

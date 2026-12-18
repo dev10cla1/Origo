@@ -13,7 +13,7 @@ def navegador(pw):
     except Exception:
         return pw.chromium.launch(executable_path=exe,args=['--no-sandbox'])
 def copia_local():
-    """Copia de la app SIN Firebase (solo este dispositivo) para probar las pantallas. Devuelve su URL file://"""
+    """Copia de la app SIN Firebase (solo este dispositivo) para probar las pantallas. Devuelve su URL local"""
     d=os.path.join(SALIDA,'sitio');shutil.rmtree(d,ignore_errors=True);os.makedirs(d)
     for x in('assets','css','js'):shutil.copytree(os.path.join(RAIZ,x),os.path.join(d,x))
     shutil.copy(os.path.join(RAIZ,'index.html'),d)
@@ -21,7 +21,13 @@ def copia_local():
     s2=re.sub(r'const FIREBASE_CONFIG = \{.*?\};','const FIREBASE_CONFIG = null;',s,count=1,flags=re.S)
     assert s2!=s,'No se encontró FIREBASE_CONFIG en js/01-config.js'
     open(f,'w',encoding='utf-8').write(s2)
-    return 'file://'+d+'/index.html'
+    import threading, functools, http.server, atexit
+    class Local(http.server.SimpleHTTPRequestHandler):
+        def log_message(self,*args):pass
+    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Local,directory=d))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    atexit.register(server.shutdown)
+    return 'http://127.0.0.1:%s/index.html'%server.server_port
 def ir(pg,k):
     """Navega como el menú: hoy · his · stats · cre · pan · prep · des · aju"""
     pg.evaluate("k=>{closeSheet();if(k==='hoy'){tab='hoy';masSub=null;render()}else ACT.ir(k)}",k);pg.wait_for_timeout(250)

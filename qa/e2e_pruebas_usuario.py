@@ -118,11 +118,10 @@ with sync_playwright() as p:
         pg.fill('#cn','Lucía');pg.click('#cs')
     step('Ajustes: cambiar el nombre',ajustes)
     def menu():
-        ir(pg,'hoy');pg.click('.gear');pg.wait_for_selector('#sh .mn');pg.click('#sh button[data-v=cre]');pg.wait_for_timeout(200);assert 'Salud' in pg.inner_text('#app h1')
-        pg.click('.mb');pg.wait_for_selector('#sh .mn');assert pg.locator('#sh .mn button.on').count()==1;pg.go_back();pg.wait_for_timeout(200)
-        assert pg.evaluate("document.getElementById('ov').style.display")=='none' and 'Salud' in pg.inner_text('#app h1'),'atrás debe cerrar la hoja sin salir de Salud'
-        pg.go_back();pg.wait_for_timeout(300);assert pg.evaluate("tab")=='hoy','atrás desde Salud vuelve a Inicio'
-    step('Menú visible y gesto atrás (cierra hojas, vuelve a Inicio)',menu)
+        ir(pg,"hoy");pg.click("[data-a=menu]");pg.wait_for_selector("#sh .mn");pg.go_back();pg.wait_for_selector("#ov",state="hidden")
+        assert pg.evaluate("tab")=="hoy"
+        pg.click("[data-a=menu]");pg.click("#sh button[data-v=cre]");pg.wait_for_selector(".back");pg.go_back();pg.wait_for_selector("#bT")
+    step("Menú y gesto atrás",menu)
     def franja():
         ir(pg,'his');assert pg.locator('#app .fj').count()>=1 and pg.locator('#app .fj .ft').count()>=1
         assert 'toma' in pg.inner_text('#app .day .dsm >> nth=0')
@@ -140,3 +139,4 @@ with sync_playwright() as p:
     step('Los datos persisten al recargar',persistencia)
     b.close()
 print('\nERRORES DE CONSOLA/JS:',errs if errs else 'ninguno')
+if errs or any(r[0]!='OK' for r in res):sys.exit(1)
