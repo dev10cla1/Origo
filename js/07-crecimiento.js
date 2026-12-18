@@ -77,7 +77,7 @@ function informe(D){
   h+='<h2>Vacunas administradas</h2><div>'+(vacList().filter(v=>v.ok).map(v=>esc(v.t)+(v.real?' · '+new Date(v.real+'T12:00').toLocaleDateString('es-ES'):'')).join('<br>')||'<span class="mute">Ninguna marcada.</span>')+'</div>';
   return h+'<div class="mute" style="margin-top:16px">Datos anotados por la familia. No sustituyen la valoración médica. Percentiles según los estándares de la OMS (2006).</div>';
 }
-function showRep(){$('repb').innerHTML=informe(repD);document.querySelectorAll('#rep [data-r]').forEach(b=>{if(/^\d+$/.test(b.dataset.r))b.classList.toggle('on',+b.dataset.r===repD)})}
+function showRep(){$('rep').classList.remove('ecoRep');$('repb').innerHTML=informe(repD);document.querySelectorAll('#rep [data-r]').forEach(b=>{if(/^\d+$/.test(b.dataset.r))b.classList.toggle('on',+b.dataset.r===repD)})}
 $('rep').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const v=b.dataset.r;
   if(v==='x'){$('rep').style.display='none';return}
   if(v==='p'){window.print();return}

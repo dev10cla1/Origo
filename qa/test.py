@@ -132,6 +132,13 @@ with sync_playwright() as pw:
     B.evaluate("localStorage.removeItem('mock.offline')")
     ok=wait(lambda:A.evaluate(f"Store.ev.some(e=>e.id=='{idb}')"),5)
     res('12 offline queue then A receives',(not seenA) and ok,f'A had it while offline={seenA}')
+    # Economía. Una sola fila, con el mismo reparto al editar desde otro móvil.
+    A.evaluate("cfg.gastos=[{id:'prueba',n:'Cuna',p:500,modo:'parcial',aporte:300,donante:'Familia',pagador:'Ana'}];saveCfg()")
+    ok=wait(lambda:B.evaluate("cfg.gastos?.[0]?.donante==='Familia' && Eco.fila(cfg.gastos[0],'ged').pagado===20000"))
+    res('13a regalo parcial en B',ok)
+    if ok:
+        B.evaluate("cfg.gastos[0].aporte=350;saveCfg()")
+        res('13b edición del regalo en A',wait(lambda:A.evaluate("cfg.gastos.length===1 && Eco.fila(cfg.gastos[0],'ged').pagado===15000")))
     # screenshots
     tab(A,'his');tab(B,'his');time.sleep(0.5)
     A.screenshot(path=os.path.join(SALIDA,'A_his.png'));B.screenshot(path=os.path.join(SALIDA,'B_his.png'))

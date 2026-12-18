@@ -194,3 +194,27 @@ body.scn #ban{background:var(--shg);color:#fff}
 .eco-sum{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);font-size:13.5px;cursor:pointer}
 .fdet{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:4px 0 10px}.fdet>summary{font-size:13.5px;font-weight:600;color:var(--mute);padding:2px 0}.fdet[open]>summary{margin-bottom:8px;color:var(--ink)}
 
+
+/* Economía */
+.eco {overflow-wrap:anywhere}
+.eco>.grid,.eco>.fl {margin:12px 0}
+.eco>.grid .sec:first-child {background:var(--acc);color:var(--on)}
+.ecohero strong {display:block;font-size:clamp(28px,8vw,40px);letter-spacing:-.04em;margin:4px 0 16px}
+.ecohero .grid {margin:12px 0 18px;font-size:13px}
+.ecohero .grid b {display:block;font-size:19px;margin-top:3px}
+.ecohero .grid div:first-child,.ecoaviso {color:var(--acc)}
+.ecohero .grid div:last-child {color:var(--warn)}
+.ecoBar {display:flex;overflow:hidden;height:9px;border-radius:20px;background:var(--line);margin:8px 0}
+.ecoBar i:first-child {background:var(--acc)}
+.ecoBar i+i {background:var(--warn)}
+.eco .it b,.ecostat b:last-child {text-align:right}
+.ecostat,.ecomov {padding:12px 0}
+.ecostat+.ecostat,.ecomov+.ecomov {border-top:1px solid var(--line)}
+.ecomov>button:first-child {display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;color:inherit;padding:5px 0;gap:8px;font-size:16px;overflow-wrap:anywhere}
+.ecomov>button b {flex-shrink:0}
+.eco .card .sec {margin:5px 0}
+.ecoficha {border-block:1px solid var(--line);padding:10px 0;margin:10px 0}
+.ecoficha [hidden],#rep.ecoRep .repbar span {display:none!important}
+.ecoficha label.ecoin {display:flex;align-items:center;gap:10px;margin:12px 0}
+.ecoficha .ecoin input {width:20px;height:20px;margin:0;accent-color:var(--acc)}
+#toast {pointer-events:none} #toast button {pointer-events:auto}

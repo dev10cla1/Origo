@@ -134,7 +134,7 @@ function tomaLee(){const l=chipVal('lt')||'formula',d={ml:l==='pecho'?0:(+$('ml'
 function sheetToma(){sheet('<h2 style="margin-top:0">Toma</h2>'+tomaCampos({leche:lastLeche(),ml:lastMl()})+'<label for="hr">Hora</label><input id="hr" type="time" value="'+nowHM()+'">',()=>{
   addEv('toma',tomaLee(),toTs($('hr').value),'Toma registrada')})}
 function panelPanal(){panel('<h2 style="margin-top:0">Pañal</h2><div class="pg">'+[['pis','Pipí'],['caca','Caca'],['ambos','Ambos'],['seco','Seco']].map(([k,l])=>'<button data-a="pn" data-v="'+k+'">'+IC.panal+l+'</button>').join('')+'</div>')}
-const MENU=[['his','Registros',ico.his],['stats','Estadísticas',ico.cre],['cre','Salud',IC.temp],['pan','Pañales',IC.panal],['prep','Preparativos',IC.prep],['des','Desarrollo',IC.alim],['resumen','Resumen del día',IC.momento],['aju','Ajustes',ico.aju]];
+const MENU=[['his','Registros',ico.his],['stats','Estadísticas',ico.cre],['cre','Salud',IC.temp],['pan','Pañales',IC.panal],['prep','Preparativos',IC.prep],['eco','Economía',I('<path d="M18 5a8 8 0 1 0 0 14M4 10h10M4 14h10"/>')],['des','Desarrollo',IC.alim],['resumen','Resumen del día',IC.momento],['aju','Ajustes',ico.aju]];
 window.addEventListener('popstate',e=>{
   const gastada=atSh;atSh=!!(e.state&&e.state.sh);
   if(Sync.gate)return;

@@ -26,3 +26,17 @@ Después del nacimiento se comparan dos periodos consecutivos de 24 horas. Los i
 - `node qa/patrones.js` comprueba intervalos, sueño y fechas.
 - `python3 qa/reglas.py` requiere el emulador de Firestore en 127.0.0.1, puerto 8799, proyecto demo-origo, con las reglas de este repositorio cargadas.
 - `python3 qa/e2e_pruebas_usuario.py`, `python3 qa/test.py` y `python3 qa/sw.py` requieren Playwright y Chromium.
+
+## Economía
+
+Abre **Menú → Economía** o **Preparativos → Economía**. Los dos accesos leen los mismos datos. La aplicación calcula los importes en céntimos a partir de Preparativos, Movimientos y Pañales.
+
+- Para un regalo completo, pulsa **+ Regalo** y escribe su valor total. Marca el importe como aproximado si desconoces el precio real. Puedes completarlo más adelante.
+- Si una cuna cuesta 500 € y recibes 300 € para comprarla, marca la compra y escribe 300 € en **Parte regalada del total**. El valor adquirido es 500 €, el regalo 300 € y el pago familiar 200 €. Evita registrar esos 300 € otra vez como dinero recibido.
+- Para un artículo de segunda mano, escribe lo que costó y su precio nuevo de referencia. La diferencia se muestra aparte. El valor adquirido histórico incluye las compras originales, incluso si se venden o se registra un abono después. El neto familiar descuenta esos abonos. Un regalo prometido no se suma hasta recibirlo. Los préstamos no se suman.
+- Si ya apuntaste los pañales en otra sección, usa **Solo stock** al añadirlos al inventario. Puedes editar el importe desde Pañales. Los ajustes de cantidad no generan compras.
+- Los presupuestos se basan en el desembolso neto. **Por pagador** agrupa pagos brutos según el nombre introducido. Usa siempre el mismo nombre. Los movimientos antiguos sin fecha o sin pagador siguen incluidos en el total general.
+- En **Ticket, plazos y seguimiento** puedes marcar un pago mensual. Confirma los siguientes pagos desde Movimientos. La previsión del próximo mes combina estos importes, la media de gastos rápidos de los últimos tres meses cerrados con datos (mínimo dos) y reposición estimada de pañales. El primer año se estima desde el nacimiento. Las estimaciones dependen de la continuidad del registro y no generan cargos.
+- En **Informes**, elige filtros y abre **Imprimir / PDF** para guardar como PDF desde el diálogo de impresión del dispositivo. El CSV incluye los nombres y notas. Los tickets se guardan como fotos compartidas con la familia. Ocultar importes solo oculta el panel en pantalla.
+
+Prueba local sin Firebase mediante `python3 qa/economia.py`. La prueba de dos dispositivos de `qa/test.py` también verifica el reparto de un regalo parcial.

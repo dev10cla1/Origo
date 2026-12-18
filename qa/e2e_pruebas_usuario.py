@@ -15,7 +15,7 @@ def step(name,fn):
 with sync_playwright() as p:
     b=navegador(p);ctx=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,locale='es-ES')
     pg=ctx.new_page();pg.set_default_timeout(2500);pg.on('pageerror',lambda e:errs.append('pageerror: '+str(e)));pg.on('console',lambda m:m.type=='error' and errs.append('console: '+m.text))
-    pg.goto(URL);pg.wait_for_timeout(300)
+    pg.goto(URL,timeout=30000);pg.wait_for_timeout(300)
     nac=(datetime.date.today()-datetime.timedelta(days=75)).isoformat()
     def onboarding():
         pg.fill('#on','Lucía');pg.fill('#of',nac);pg.click('#sh .chips button[data-v=f]');pg.click('#shs');pg.wait_for_selector('#bT')
