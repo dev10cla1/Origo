@@ -19,6 +19,7 @@ def allowed(uid,path,op,ups=None):
         m=members(s[1])
         if uid in m:return True
         if len(s)==2 and op=='update' and ups is not None and 'familias/'+s[1] in D:
+            if now() >= (D[path].get('invitacion') or {}).get('__ts',0)+900000 or len(m)>=6:return False
             ks=[tuple(k) for k,_ in ups]
             if set(ks)=={('miembros',),('nombres',uid)}:
                 for k,v in ups:

@@ -37,13 +37,31 @@ function bind(){
   if(tab==='cre'&&$('addM'))$('addM').onclick=()=>ACT.medidas();
   if(tab==='mas'&&masSub==='aju'){
     if(Sync.ready&&!Sync.fotTodas){Sync.fotTodas=true;todasFotos().catch(()=>{Sync.fotTodas=false})}
-    if($('fcp'))$('fcp').onclick=()=>{const c=fmtCod(Sync.fid);(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Código copiado: '+c,null),()=>toast('Código: '+c,null))};
+    if($('invitar'))$('invitar').onclick=async ev=>{
+      const btn=ev.currentTarget,F=Sync.F;
+      if(!navigator.onLine)return toast('Necesitas conexión para cambiar el acceso.',null);
+      btn.disabled=true;
+      try{
+        await F.updateDoc(F.doc(Sync.db,'familias',Sync.fid),'invitacion',btn.dataset.abierta==='1'?null:F.serverTimestamp());
+        toast('Invitación actualizada',null);
+      }catch(_){toast('No se pudo cambiar la invitación. Comprueba los permisos.',null)}
+      finally{btn.disabled=false}
+    };
+    if($('fcp'))$('fcp').onclick=async()=>{
+      if(Date.now()>=Sync.vence)return;
+      try{await navigator.clipboard.writeText(fmtCod(Sync.fid));toast('Código copiado',null)}
+      catch(_){toast('Pulsa Mostrar código para copiarlo manualmente.',null)}
+    };
     if($('fso'))$('fso').onclick=()=>sheet('<h2 style="margin-top:0">¿Cerrar sesión?</h2><div class="mute" style="margin-bottom:12px">Los datos siguen guardados en la familia. Para volver, entra con tu correo y contraseña.</div>',()=>{salir()});
     if($('fli'))$('fli').onclick=entrarConCuenta;
     $('cs').onclick=()=>{cfg.nombre=$('cn').value.trim();cfg.nac=$('cf').value;if(!nacFut())delete cfg.emb;cfg.sexo=chipVal('cx')||cfg.sexo;saveCfg();theme();render();toast('Ajustes guardados',null)};
-    $('ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cfg,ev:Store.ev,fotos:Object.assign({},FOT)})],{type:'application/json'}));a.download='bebe-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
+    $('ex').onclick=()=>sheet('<h2>¿Exportar copia?</h2><p>El archivo incluye registros y fotos sin cifrar. Guárdalo en un lugar privado.</p>',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({cfg,ev:Store.ev,fotos:Object.assign({},FOT)})],{type:'application/json'}));a.download='bebe-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)});
     $('im').onclick=()=>$('fi').click();
-    $('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!Array.isArray(j.ev))throw 0;cfg=j.cfg||{};saveCfg();if(j.fotos){Object.keys(FOT).forEach(k=>delete FOT[k]);Object.assign(FOT,j.fotos);saveFot()}replaceAll(j.ev);theme();toast('Copia importada',null)}catch(_){toast('Archivo no válido',null)}};r.readAsText(f)};
+    $('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=leerJSON(r.result);
+      if(!Array.isArray(j.ev)||!j.ev.every(eventoValido)||!j.cfg||typeof j.cfg!=='object'||Array.isArray(j.cfg))throw 0;
+      if(j.fotos && (typeof j.fotos!=='object'||Array.isArray(j.fotos)||!Object.values(j.fotos).every(f=>typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f))))throw 0;
+      if(!confirm('¿Sustituir los registros '+(Sync.on?'de toda la familia':'del dispositivo')+' por esta copia?'))return;
+      cfg=j.cfg||{};saveCfg();if(j.fotos){Object.keys(FOT).forEach(k=>delete FOT[k]);Object.assign(FOT,j.fotos);saveFot()}replaceAll(j.ev);theme();toast('Copia importada',null)}catch(_){toast('Archivo no válido',null)}};r.readAsText(f)};
     $('rs').onclick=()=>sheet('<h2 style="margin-top:0">¿Borrar todo?</h2><div class="mute" style="margin-bottom:12px">Se eliminarán todos los registros'+(Sync.on?' en todos los móviles de la familia':' de este dispositivo')+'. No se puede deshacer.</div>',()=>{
       if(Sync.on){Store.ev.forEach(e=>e.borrado=true);if(Sync.ready)pushMany(Store.ev).catch(fbErr);else{Store.ev.forEach(e=>Sync.pend.add(e.id));savePend()}}else Store.ev=[];
       Object.keys(cfg).forEach(k=>delete cfg[k]);const limpiar=()=>{Object.keys(FOT).forEach(k=>delete FOT[k]);saveFot()};limpiar();if(Sync.ready)todasFotos().then(limpiar,()=>{});

@@ -60,6 +60,7 @@ with sync_playwright() as pw:
     res('2 A events',sorted(evs)==['panal','sueno','toma'],str(evs))
     # 3
     tab(A,'aju');time.sleep(0.5)
+    A.click('#invitar');A.wait_for_selector('#invitacion');A.click('#invitacion summary')
     m=re.search(r'[A-Z0-9]{4}-[A-Z0-9]{4}',txt(A));code=m.group(0) if m else None
     res('3 invite code',bool(code),str(code))
     # 4
