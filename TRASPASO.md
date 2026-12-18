@@ -66,7 +66,7 @@ Toda la app usa los colores de la fase (`body.scn`): en Hoy con la ilustración 
 - Eventos: escucha incremental `act > última vista − 2 min` (`origo.seen`) para no releer todo cada vez. Registros hechos antes de conectar → `origo.pend`.
 - Fotos: se descargan al verse (Proxy sobre `FOT`) y quedan en la caché de Firestore.
 - Autoría: `por` en cada evento; se muestra (si la familia tiene 2+ miembros) en Registros, en la ficha de edición y en el Resumen ("Registros de hoy").
-- Invitación: el código de familia (Ajustes → Familia). Las reglas solo dejan a quien no es miembro añadirse a sí mismo (máx. 6).
+- Acceso familiar en js/familia.js. El administrador genera invitaciones de un uso con vigencia de 15 minutos. Las subcolecciones privado, perfiles e historial separan los permisos y la actividad. Consultar README.md antes de desplegar.
 - Borrar todo / Importar afectan a toda la familia (borrado lógico propagado).
 
 ### Almacenamiento local (localStorage)
@@ -98,7 +98,7 @@ Desde la carpeta del repositorio, con Playwright instalado (`pip install playwri
 Pásalas antes de publicar cualquier cambio. `comun.py` tiene las utilidades compartidas (`ir(pg,'his')` navega como el menú).
 
 ## Pendiente (ideas valoradas, no hechas)
-- **Firebase (consola, no código)**: activar App Check, restringir la clave de API al dominio de GitHub Pages y validar forma/tamaño de los registros en las reglas. Poder regenerar el código de familia y quitar miembros.
+- **Firebase (consola, no código)**: activar App Check, restringir la clave de API al dominio de GitHub Pages y validar forma/tamaño de los registros en las reglas. Revisar el historial de cambios y la retención de datos periódicamente.
 - **Pasar los registros de localStorage a IndexedDB** cuando el historial pase de unos **30.000 registros** (≈ 3 años). Hoy `Store.write()` reescribe todo el historial en cada cambio: con 13.000 registros (18 meses) tarda 70–80 ms en un móvil simulado 4× más lento, y el límite de localStorage ronda los 5 MB. Mientras no se llegue ahí, no tocar el guardado. Al migrar: `Store.write()` y la lectura inicial de `_ev` son los únicos puntos que hablan con localStorage.
 - Quedan estilos del tema claro (`:root`) que solo sirven de base para variables: limpiar con cuidado.
 

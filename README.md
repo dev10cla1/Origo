@@ -13,9 +13,31 @@ App web para seguir al bebé. Página estática (sin servidor ni compilación), 
 
 ## Acceso familiar y privacidad
 
-Para desplegar esta versión, publica primero las reglas de `reglas-firestore.txt` en Firestore y después actualiza la web y los dispositivos. Las reglas anteriores permiten unirse en cualquier momento. Las nuevas mantienen a los miembros actuales y cierran las altas por defecto. Los clientes anteriores deben actualizarse para abrir invitaciones.
+En **Ajustes → Familia** el primer miembro administra el acceso de hasta seis personas. Los demás miembros existentes conservan acceso completo hasta que el administrador lo cambie. Revisa cada perfil antes de compartir datos sensibles.
 
-En Ajustes → Familia, el primer miembro de la lista puede abrir el acceso durante 15 minutos o cerrarlo antes. El código es permanente y admite varias altas hasta llegar a seis miembros. Cualquiera que ya tenga el código podrá entrar durante ese tiempo. Cerrar la invitación conserva los accesos existentes. Los miembros comparten la edición de los datos. Las copias JSON no están cifradas.
+| Perfil | Puede consultar | Puede registrar |
+| --- | --- | --- |
+| Administrador | Todos los módulos y el historial de cambios | Todos los datos, invitaciones y permisos |
+| Madre, padre o familiar | Todos los módulos, incluidos Economía, fotos, tickets y salud | Todos los datos compartidos, incluidas correcciones y borrados |
+| Cuidador | Tomas y pañales | Ambos tipos, solo tomas o solo pañales, según el perfil |
+| Cuidador de consulta | Tomas y pañales | Ninguno |
+
+Elige los permisos y crea una invitación. El código caduca a los 15 minutos y solo sirve para una incorporación. Compártelo por un canal privado, pues lo puede canjear la primera cuenta que lo reciba. La siguiente invitación sustituye a la anterior. Retirar a alguien cierra también la invitación abierta.
+
+**Mi turno** muestra las últimas 24 horas. Firestore autoriza la lectura de los registros de tomas y pañales, incluidos sus campos históricos, sin limitarla al periodo que presenta la pantalla. Los cuidadores necesitan conexión para iniciar sesión y registrar. La familia corrige los registros. Los pañales de un turno se incluyen en el historial y en el consumo, pero no descuentan existencias automáticamente porque la talla y el inventario están en la configuración privada. Ajusta el stock en Pañales.
+
+El historial muestra al administrador hasta 40 acciones recientes anotadas por la aplicación. No almacena los precios ni el contenido clínico de los cambios. No es una auditoría exhaustiva de otras aplicaciones, importaciones masivas ni intervenciones desde la consola.
+
+La retirada bloquea nuevas lecturas y escrituras en el servidor. Un dispositivo desconectado puede conservar los datos antiguos hasta que se reconecte. Origo intenta borrar sus copias locales al perder acceso, cambiar de nivel o cerrar sesión. Otras pestañas abiertas pueden impedir la limpieza de la caché compartida. Las copias JSON exportadas no están cifradas y no pueden retirarse a distancia.
+
+### Publicación y pruebas de permisos
+
+1. Guarda una copia de las reglas activas y confirma que los dispositivos han sincronizado sus cambios.
+2. Publica primero `reglas-firestore.txt` en la base predeterminada de Firestore. A partir de ese momento el código antiguo deja de admitir altas.
+3. Publica la aplicación completa, incluido `js/familia.js` y `sw.js`. Actualiza todos los móviles antes de cambiar permisos. Las versiones anteriores no interpretan los registros estructurados de cuidadores.
+4. Comprueba en Ajustes el perfil del administrador y la lista de miembros. Para comprobar los permisos usa familias de prueba.
+
+Para probar localmente, inicia el emulador de Firestore con las reglas del repositorio en 127.0.0.1:8799, proyecto `demo-origo`. Ejecuta `python3 qa/reglas.py`. Para probar dos sesiones con el SDK real, guarda los módulos oficiales `firebase-app.js` y `firebase-firestore.js` de la versión 12.0.0 en un directorio externo y ejecuta `ORIGO_SDK=/ruta/al/directorio python3 qa/familia.py`. La prueba usa identidades simuladas y bloquea conexiones a producción.
 
 ## Patrones en Inicio
 

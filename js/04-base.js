@@ -59,6 +59,7 @@ const chipVal=id=>document.querySelector('#'+id+' button.on')?.dataset.v;
 const lastMl=()=>{const t=Store.live().find(e=>e.tipo==='toma'&&e.datos.ml);return t?t.datos.ml:120};
 const lastLeche=()=>{const t=Store.live().find(e=>e.tipo==='toma');return t?t.datos.leche:'formula'};
 function addEv(tipo,datos,inicio,msg){
+  if(Sync.limitado)return guardarTurno(tipo,datos,inicio);
   const dec=tipo==='panal'&&cfg.talla&&(cfg.stock||{})[cfg.talla]>0;
   if(dec){cfg.stock[cfg.talla]--;datos.talla=cfg.talla;saveCfg()}
   const e=Store.add({tipo,inicio:inicio||Date.now(),fin:null,datos});vibra();

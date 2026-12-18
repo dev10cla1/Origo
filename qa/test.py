@@ -60,8 +60,9 @@ with sync_playwright() as pw:
     res('2 A events',sorted(evs)==['panal','sueno','toma'],str(evs))
     # 3
     tab(A,'aju');time.sleep(0.5)
-    A.click('#invitar');A.wait_for_selector('#invitacion');A.click('#invitacion summary')
-    m=re.search(r'[A-Z0-9]{4}-[A-Z0-9]{4}',txt(A));code=m.group(0) if m else None
+    A.once('dialog',lambda d:d.accept())
+    A.select_option('#frol','familia');A.click('#invitar');A.wait_for_selector('#invitacion');A.click('#invitacion summary')
+    code=A.locator('#invitacion details b').text_content()
     res('3 invite code',bool(code),str(code))
     # 4
     B.goto(URL);signup(B,'b@x.com')

@@ -37,19 +37,10 @@ function bind(){
   if(tab==='cre'&&$('addM'))$('addM').onclick=()=>ACT.medidas();
   if(tab==='mas'&&masSub==='aju'){
     if(Sync.ready&&!Sync.fotTodas){Sync.fotTodas=true;todasFotos().catch(()=>{Sync.fotTodas=false})}
-    if($('invitar'))$('invitar').onclick=async ev=>{
-      const btn=ev.currentTarget,F=Sync.F;
-      if(!navigator.onLine)return toast('Necesitas conexión para cambiar el acceso.',null);
-      btn.disabled=true;
-      try{
-        await F.updateDoc(F.doc(Sync.db,'familias',Sync.fid),'invitacion',btn.dataset.abierta==='1'?null:F.serverTimestamp());
-        toast('Invitación actualizada',null);
-      }catch(_){toast('No se pudo cambiar la invitación. Comprueba los permisos.',null)}
-      finally{btn.disabled=false}
-    };
+    if($('invitar'))$('invitar').onclick=cambiarInvitacion;
     if($('fcp'))$('fcp').onclick=async()=>{
-      if(Date.now()>=Sync.vence)return;
-      try{await navigator.clipboard.writeText(fmtCod(Sync.fid));toast('Código copiado',null)}
+      if(!vigente())return;
+      try{await navigator.clipboard.writeText(codigoActual());toast('Código copiado',null)}
       catch(_){toast('Pulsa Mostrar código para copiarlo manualmente.',null)}
     };
     if($('fso'))$('fso').onclick=()=>sheet('<h2 style="margin-top:0">¿Cerrar sesión?</h2><div class="mute" style="margin-bottom:12px">Los datos siguen guardados en la familia. Para volver, entra con tu correo y contraseña.</div>',()=>{salir()});
@@ -70,6 +61,8 @@ function bind(){
 }
 
 function render(){
+  if(Sync.cambiando||Sync.saliendo||Sync.verificando)return;
+  if(Sync.limitado)return vistaTurno();
   Store.touch();
   document.body.classList.add('scn');document.body.classList.toggle('hoy',tab==='hoy');
   if(tab!=='hoy'&&!(history.state&&history.state.sub)){history.pushState({sub:1},'');atSh=false}

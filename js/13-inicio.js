@@ -1,6 +1,8 @@
 /* ===== Reloj: actualiza tiempos sin redibujar ===== */
 let diaR=dayStart();
 function tick(){
+  if(Sync.verificando||Sync.cambiando||Sync.saliendo)return;
+  if(Sync.limitado){if(!document.hidden&&Date.now()-Sync.ultimoTurno>60000)vistaTurno();return}
   if(document.hidden)return; /* con la pantalla apagada o la app en segundo plano no se gasta batería */
   if(dayStart()!==diaR){diaR=dayStart();softRender();return} /* ha cambiado el día: rehacer «hoy» */
   const s=state(),n=Date.now();
@@ -8,7 +10,7 @@ function tick(){
   else if(s.movS&&tab!=='hoy'){$('ban').style.display='flex';$('bant').textContent='Contando · '+(s.movS.datos.cnt||0)+' mov. · '+clock(n-s.movS.inicio);$('banb').textContent='Terminar'}
   else $('ban').style.display='none';
   if($('invitacion') && Sync.vence<=n){
-    $('invitacion').remove();$('invitar').dataset.abierta='0';$('invitar').textContent='Abrir invitación · 15 min';
+    render();return;
   }
   if(tab!=='hoy')return;
   if($('mwk')){
@@ -39,20 +41,12 @@ function tick(){
 const porTxt=e=>quien(e)?' · '+esc(quien(e)):'';
 function porHoy(L){if(!Sync.on||Sync.miembros.length<2)return'';const t0=dayStart(),c={};L.forEach(e=>{if(e.inicio>=t0&&e.por)c[e.por]=(c[e.por]||0)+1});const k=Object.keys(c);if(!k.length)return'';
   return'<div class="it"><span>Registros de hoy</span><span class="mute" style="text-align:right;max-width:62%">'+k.map(u=>esc(quien({por:u})||'Otro')+': '+c[u]).join(' · ')+'</span></div>'}
-function invitacionHTML(){
-  if(Sync.uid!==Sync.miembros[0])return '<p class="mute">Solo quien creó la familia puede abrir invitaciones.</p>';
-  const abierta=Sync.vence>Date.now();
-  return '<p class="mute">El código familiar es permanente. Al abrir el acceso, cualquiera que lo conozca podrá unirse durante 15 minutos y consultar o editar los datos y fotos.</p>'+
-    (abierta ? '<div id="invitacion"><b>Hasta las '+hm(Sync.vence)+'</b><details><summary>Mostrar código</summary><b>'+esc(fmtCod(Sync.fid))+'</b></details><button class="sec" id="fcp">Copiar código</button></div>' : '')+
-    '<button class="sec" id="invitar" data-abierta="'+Number(abierta)+'">'+(abierta?'Cerrar invitación':'Abrir invitación · 15 min')+'</button>';
-}
 function vFam(){
   if(FB_CONF&&Sync.local)return'<h2>Cuenta y familia</h2><div class="card"><div class="mute" style="margin-bottom:10px">Estás usando Origo sin cuenta: los datos se guardan solo en este dispositivo. Puedes iniciar sesión más adelante para compartirlos con tu familia.</div><button class="sec" id="fli" style="width:100%">Entrar con cuenta</button></div>';
   if(!Sync.on)return'';
   if(!Sync.ready)return'<h2>Familia</h2><div class="card mute">'+esc(Sync.estado)+'</div>';
-  const nm=Sync.miembros.map(u=>esc(Sync.nombres[u]||'Sin nombre')+(u===Sync.uid?' (tú)':'')).join(' · ');
   return'<h2>Familia</h2><div class="card"><div class="it"><span>Estado</span><span class="mute" style="text-align:right">'+esc(Sync.estado)+'</span></div>'+
-    '<div class="it"><span>Miembros</span><span class="mute" style="text-align:right;max-width:62%">'+nm+'</span></div>'+
+    panelMiembros()+
     invitacionHTML()+
     '<button class="sec" id="fso">Cerrar sesión</button>'+
     '<div class="mute" style="margin-top:8px">Sesión: '+esc(Sync.email)+'</div></div>';
@@ -66,6 +60,8 @@ function onboard(){
   $('shx').style.display='none';
 }
 
+Sync.verificando=!!(Sync.on&&Sync.fid);
+if(Sync.verificando)$('app').textContent='Verificando acceso familiar…';
 theme();render();
 if(!cfg.nombre&&!Sync.on)onboard();
 setInterval(tick,1000);setInterval(theme,60000);

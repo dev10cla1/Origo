@@ -22,7 +22,7 @@ sendPasswordResetEmail:async()=>{},
 signOut:async()=>{localStorage.removeItem('mock.uid');fire()},
 initializeFirestore:()=>({}),getFirestore:()=>({}),persistentLocalCache:()=>({}),persistentMultipleTabManager:()=>({}),
 doc:(db,...s)=>({path:pathOf(s)}),collection:(db,...s)=>({path:pathOf(s),col:1}),
-where:(f,o,v)=>({f,o,v}),query:(c,w)=>({path:c.path,col:1,w}),
+orderBy:()=>null,limit:()=>null,where:(f,o,v)=>({f,o,v}),query:(c,w)=>({path:c.path,col:1,w}),
 serverTimestamp:()=>({__sent:1,__st:1}),arrayUnion:x=>({__sent:1,__au:[x]}),deleteField:()=>({__sent:1,__del:1}),
 setDoc:(r,d)=>api('write',{ops:[{op:'set',path:r.path,data:enc(d)}]}),
 updateDoc:(r,...a)=>{const ups=[];if(a.length===1)for(const k in a[0])ups.push([[k],enc(a[0][k])]);else for(let i=0;i<a.length;i+=2){const f=a[i];ups.push([f instanceof FieldPath?f.segs:[f],enc(a[i+1])])}return api('write',{ops:[{op:'update',path:r.path,ups}]})},
@@ -30,14 +30,18 @@ deleteDoc:r=>api('write',{ops:[{op:'delete',path:r.path}]}),
 getDoc:async r=>{const j=await api('get',{path:r.path});return snap(r.path,j.d)},
 getDocFromCache:()=>Promise.reject({code:'unavailable'}),
 getDocs:async c=>{const j=await api('list',{path:c.path});const s=j.docs.map(x=>snap(x.path,x.d));return{docs:s,forEach:f=>s.forEach(f),metadata:{fromCache:false}}},
-writeBatch:()=>{const ops=[];return{set(r,d){ops.push({op:'set',path:r.path,data:enc(d)});return this},commit:()=>api('write',{ops})}},
+writeBatch:()=>{const ops=[];return{
+ update(r,...a){const ups=[];if(a.length===1)for(const k in a[0])ups.push([[k],enc(a[0][k])]);else for(let i=0;i<a.length;i+=2){const f=a[i];ups.push([f instanceof FieldPath?f.segs:[f],enc(a[i+1])])}ops.push({op:'update',path:r.path,ups});return this},
+ delete(r){ops.push({op:'delete',path:r.path});return this},
+ set(r,d){ops.push({op:'set',path:r.path,data:enc(d)});return this},commit:()=>api('write',{ops})}},
 onSnapshot:(t,next,err)=>{let stop=false,last=null,first=true,known=new Map();
  (async()=>{while(!stop){try{
   if(t.col){const gt=t.w&&t.w.v?t.w.v.ms:0;const j=await api('list',{path:t.path,gt});if(stop)break;
+   if(t.w?.o==='in')j.docs=j.docs.filter(x=>t.w.v.includes(x.d[t.w.f]));
    const ch=[];j.docs.forEach(x=>{const js=JSON.stringify(x.d),o=known.get(x.path);if(o===undefined)ch.push({type:'added',doc:snap(x.path,x.d)});else if(o!==js)ch.push({type:'modified',doc:snap(x.path,x.d)});known.set(x.path,js)});
-   if(first||ch.length){first=false;next({docChanges:()=>ch,forEach:f=>ch.forEach(c=>f(c.doc)),metadata:{fromCache:false}})}}
+   if(first||ch.length){first=false;next({docChanges:()=>ch,forEach:f=>j.docs.forEach(x=>f(snap(x.path,x.d))),metadata:{fromCache:false}})}}
   else{const j=await api('get',{path:t.path});if(stop)break;const js=JSON.stringify(j.d);if(first||js!==last){first=false;last=js;next(snap(t.path,j.d))}}
  }catch(e){if(e&&e.code==='unavailable'){}else{stop=true;err&&err(e);break}}await sleep(200)}})();
  return()=>{stop=true}}
 }})());
-export const {Timestamp,FieldPath,initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,where,query,serverTimestamp,arrayUnion,deleteField,setDoc,updateDoc,deleteDoc,getDoc,getDocFromCache,getDocs,writeBatch,onSnapshot}=M;
+export const {Timestamp,FieldPath,initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,orderBy,limit,where,query,serverTimestamp,arrayUnion,deleteField,setDoc,updateDoc,deleteDoc,getDoc,getDocFromCache,getDocs,writeBatch,onSnapshot}=M;

@@ -5,11 +5,43 @@ service cloud.firestore {
     function esMiembro(fid) {
       return dentro() && request.auth.uid in get(/databases/$(database)/documents/familias/$(fid)).data.miembros;
     }
+    function familia(fid) {
+      return get(/databases/$(database)/documents/familias/$(fid)).data;
+    }
+    function admin(fid) {
+      return dentro() && familia(fid).miembros[0] == request.auth.uid;
+    }
+    function perfil(fid) {
+      let ruta = /databases/$(database)/documents/familias/$(fid)/perfiles/$(request.auth.uid);
+      return exists(ruta) ? get(ruta).data.rol : 'familia';
+    }
+    function completo(fid) {
+      return esMiembro(fid) && perfil(fid) in ['familia','madre','padre'];
+    }
+    function valido(rol) {
+      return rol in ['familia','madre','padre','turno','consulta','toma','panal'];
+    }
+    function puedeAnotar(fid,tipo) {
+      let rol = perfil(fid);
+      return tipo in ['toma','panal'] && (rol == 'turno' || rol == tipo);
+    }
+    function cuidado(d) {
+      return d.keys().hasOnly(['tipo','inicio','datos','act','por','borrado'])
+        && d.act == request.time && d.por == request.auth.uid && d.borrado == false
+        && d.inicio is int && d.inicio > 0 && d.datos is map
+        && ((d.tipo == 'panal' && d.datos.keys().hasOnly(['k'])
+          && d.datos.k in ['pis','caca','ambos','seco'])
+        || (d.tipo == 'toma' && d.datos.keys().hasOnly(['ml','leche','lado','min'])
+          && d.datos.leche in ['materna','formula','pecho']
+          && d.datos.ml is number && d.datos.ml >= 0
+          && d.datos.get('lado','') in ['','i','d','a']
+          && d.datos.get('min',0) is number));
+    }
     match /usuarios/{uid} {
       allow get, delete: if dentro() && request.auth.uid == uid;
       allow create, update: if dentro() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['fid'])
-        && esMiembro(request.resource.data.fid);
+        && request.auth.uid in getAfter(/databases/$(database)/documents/familias/$(request.resource.data.fid)).data.miembros;
     }
     match /familias/{fid} {
       function nombreValido() {
@@ -17,16 +49,20 @@ service cloud.firestore {
         return nombre is string && nombre.size() > 0 && nombre.size() <= 80;
       }
       function invitado() {
+        let inv = get(/databases/$(database)/documents/familias/$(fid)/privado/invitacion).data;
+        let perfilNuevo = getAfter(/databases/$(database)/documents/familias/$(fid)/perfiles/$(request.auth.uid)).data;
         return !(request.auth.uid in resource.data.miembros)
           && resource.data.miembros.size() < 6
-          && resource.data.invitacion is timestamp
-          && request.time < resource.data.invitacion + duration.value(15, 'm')
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros','nombres'])
+          && request.time < inv.fecha + duration.value(15, 'm')
+          && inv.clave == request.resource.data.canje
+          && resource.data.get('canje','') != inv.clave
+          && perfilNuevo.rol == inv.rol
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros','nombres','canje'])
           && request.resource.data.miembros == resource.data.miembros.concat([request.auth.uid])
           && request.resource.data.nombres.diff(resource.data.nombres).affectedKeys().hasOnly([request.auth.uid])
           && nombreValido();
       }
-      allow get: if dentro() && request.auth.uid in resource.data.miembros;
+      allow get: if completo(fid);
       allow create: if dentro() && fid.matches('^[A-Z2-9]{8}$')
         && request.resource.data.keys().hasOnly(['miembros','nombres','cfg','creado'])
         && request.resource.data.miembros == [request.auth.uid]
@@ -34,16 +70,47 @@ service cloud.firestore {
         && nombreValido() && request.resource.data.cfg is map
         && request.resource.data.creado == request.time;
       allow update: if dentro() && (
-        (request.auth.uid in resource.data.miembros
+        (completo(fid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cfg'])
           && request.resource.data.cfg is map)
-        || (request.auth.uid == resource.data.miembros[0]
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invitacion'])
-          && (request.resource.data.invitacion == null || request.resource.data.invitacion == request.time))
+        || (admin(fid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros','nombres'])
+          && request.resource.data.miembros[0] == request.auth.uid
+          && resource.data.miembros.hasAll(request.resource.data.miembros)
+          && request.resource.data.miembros.size() < resource.data.miembros.size())
         || invitado());
+      match /privado/invitacion {
+        allow get, delete: if admin(fid);
+        allow create, update: if admin(fid)
+          && request.resource.data.keys().hasOnly(['clave','fecha','rol'])
+          && request.resource.data.clave.matches('^[A-Z2-9]{16}$')
+          && request.resource.data.fecha == request.time && valido(request.resource.data.rol);
+      }
+      match /perfiles/{uid} {
+        allow get: if admin(fid) || (uid == request.auth.uid && esMiembro(fid));
+        allow list: if admin(fid);
+        allow delete: if admin(fid) && uid != request.auth.uid
+          && !(uid in getAfter(/databases/$(database)/documents/familias/$(fid)).data.miembros);
+        allow create, update: if dentro() && request.resource.data.keys().hasOnly(['rol'])
+          && valido(request.resource.data.rol) && uid != familia(fid).miembros[0]
+          && ((admin(fid) && uid in familia(fid).miembros)
+          || (uid == request.auth.uid && !(uid in familia(fid).miembros)
+            && uid in getAfter(/databases/$(database)/documents/familias/$(fid)).data.miembros));
+      }
+      match /historial/{id} {
+        allow read: if admin(fid);
+        allow create: if esMiembro(fid)
+          && request.resource.data.keys().hasOnly(['por','fecha','accion','ref'])
+          && request.resource.data.por == request.auth.uid
+          && request.resource.data.fecha == request.time
+          && request.resource.data.accion is string && request.resource.data.accion.size() < 100
+          && request.resource.data.ref is string && request.resource.data.ref.size() < 150;
+      }
       match /eventos/{id} {
-        allow read: if esMiembro(fid);
-        allow create, update: if esMiembro(fid)
+        allow read: if completo(fid) || (esMiembro(fid) && resource.data.tipo in ['toma','panal']);
+        allow create: if esMiembro(fid) && puedeAnotar(fid,request.resource.data.tipo)
+          && id.matches('^[a-zA-Z0-9_-]+$') && cuidado(request.resource.data);
+        allow create, update: if completo(fid)
           && request.resource.data.keys().hasOnly(['tipo','inicio','borrado','por','j','act'])
           && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 40
           && request.resource.data.inicio is number && request.resource.data.borrado is bool
@@ -51,8 +118,8 @@ service cloud.firestore {
           && request.resource.data.act == request.time;
       }
       match /fotos/{id} {
-        allow read, delete: if esMiembro(fid);
-        allow create, update: if esMiembro(fid)
+        allow read, delete: if completo(fid);
+        allow create, update: if completo(fid)
           && request.resource.data.keys().hasOnly(['d','act'])
           && request.resource.data.act == request.time
           && request.resource.data.d is string && request.resource.data.d.size() <= 1000000

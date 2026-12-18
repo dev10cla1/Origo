@@ -3,7 +3,10 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'test.py')).re
 with sync_playwright() as pw:
     br=navegador(pw);cA,A=mk(br,'A');cB,B=mk(br,'B');A.goto(URL);signup(A,'a@x.com')
     A.wait_for_selector('#gn');A.fill('#gn','Ivan');A.click('#gc');A.wait_for_selector('#on');A.fill('#on','L');A.fill('#of','2026-09-01');A.click('#shs');time.sleep(.5)
-    tab(A,'aju');code=re.search(r'[A-Z0-9]{4}-[A-Z0-9]{4}',txt(A)).group(0)
+    tab(A,'aju');time.sleep(.4)
+    A.once('dialog',lambda d:d.accept())
+    A.select_option('#frol','familia');A.click('#invitar');A.wait_for_selector('#invitacion')
+    code=A.locator('#invitacion details b').text_content()
     B.goto(URL);signup(B,'b@x.com');B.wait_for_selector('#gn');B.fill('#gn','Ana');B.fill('#gj',code);B.click('#gu');time.sleep(2)
     for P in(A,B):P.evaluate("localStorage.setItem('mock.offline','1')")
     A.evaluate("cfg.prepV=5;cfg.stock={T1:3,T2:9};saveCfg()");B.evaluate("cfg.talla='T2';cfg.stock={T1:4};cfg.vacs={a:1};saveCfg()")

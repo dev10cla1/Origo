@@ -37,10 +37,13 @@ function diffCfg(A,B){const ops=[];const K=new Set([...Object.keys(A||{}),...Obj
     else{new Set([...Object.keys(a),...Object.keys(b)]).forEach(s=>{if(a[s]!==b[s])ops.push([[k,s],b[s]===undefined?null:b[s]])})}});
   return ops}
 function pushCfg(){
-  if(!Sync.ready)return;const B=LS.get('origo.base',{}),L=encCfg(cfg),ops=diffCfg(B,L);if(!ops.length)return;
+  if(!Sync.ready||Sync.limitado)return;const B=LS.get('origo.base',{}),L=encCfg(cfg),ops=diffCfg(B,L);if(!ops.length)return;
   const F=Sync.F,args=[];ops.forEach(([p,v])=>{args.push(new F.FieldPath('cfg',...p),v===null?F.deleteField():v)});
   LS.set('origo.base',L);
-  F.updateDoc(F.doc(Sync.db,'familias',Sync.fid),...args).catch(fbErr);
+  const batch=F.writeBatch(Sync.db);
+  batch.update(famDoc(),...args);
+  anotarCambio(batch,'Actualización de datos familiares');
+  batch.commit().catch(fbErr);
 }
 /* Mezcla a tres bandas: lo que cambió en remoto se aplica; lo que cambió aquí se envía */
 function mergeCfg(R){
@@ -59,7 +62,10 @@ function evDoc(e){const F=Sync.F;return{tipo:e.tipo,inicio:e.inicio,borrado:!!e.
 function pushEv(e){
   if(!Sync.on)return;
   if(!Sync.ready){Sync.pend.add(e.id);savePend();return}
-  const F=Sync.F;F.setDoc(F.doc(Sync.db,'familias',Sync.fid,'eventos',e.id),evDoc(e)).catch(fbErr);
+  const b=Sync.F.writeBatch(Sync.db);
+  b.set(famDoc('eventos',e.id),evDoc(e));
+  anotarCambio(b,(e.borrado?'Eliminado':'Guardado')+' · '+e.tipo,e.id);
+  b.commit().catch(fbErr);
 }
 async function pushMany(list){const F=Sync.F;for(let i=0;i<list.length;i+=400){const b=F.writeBatch(Sync.db);list.slice(i,i+400).forEach(e=>b.set(F.doc(Sync.db,'familias',Sync.fid,'eventos',e.id),evDoc(e)));await b.commit()}}
 /* Sustituye todos los registros (Importar): los que no vienen en la copia quedan borrados */
@@ -97,7 +103,7 @@ function endGate(){Sync.gate=false;closeSheet();checkOnboard()}
 function checkOnboard(){if(Sync.firstFam&&!Sync.gate&&!cfg.nombre&&$('ov').style.display!=='flex')onboard()}
 const busy=(id,on)=>{const b=$(id);if(b){b.disabled=on;b.style.opacity=on?.5:1}};
 function usarSinCuenta(){
-  Sync.local=true;Sync.on=false;Sync.ready=false;LS.set('origo.local',true);
+  Sync.verificando=false;Sync.local=true;Sync.on=false;Sync.ready=false;LS.set('origo.local',true);
   Sync.gate=false;closeSheet();
   if(!cfg.nombre)onboard();else render();
   toast('Modo local activado. Puedes entrar con cuenta cuando quieras en Ajustes.',null);
@@ -128,7 +134,7 @@ function gateFamilia(){
   const hay=Store.ev.length>0||!!cfg.nombre;
   gate('<h2 style="margin-top:0;text-align:center">Tu familia</h2><label>Tu nombre (se verá en cada registro)</label><input id="gn" maxlength="80" placeholder="Por ejemplo, Iván" value="'+esc(Sync.nombres[Sync.uid]||'')+'">'+
     '<div class="card" style="background:var(--bg);margin-top:8px"><b>Soy el primero</b><div class="mute" style="margin:4px 0 10px">Crea la familia'+(hay?' y sube los datos que ya hay en este móvil':'')+'. Después invitarás al otro progenitor con un código.</div><button class="sec" id="gc" style="width:100%;background:var(--acc);color:var(--on)">Crear familia</button></div>'+
-    '<div class="card" style="background:var(--bg)"><b>Me han invitado</b><div class="mute" style="margin:4px 0 6px">Escribe el código que aparece en Ajustes del otro móvil.'+(hay?' Los datos de este móvil se sustituirán por los de la familia (exporta antes una copia si los necesitas).':'')+'</div><input id="gj" placeholder="ABCD-EFGH" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px"><button class="sec" id="gu" style="width:100%">Unirme</button></div>'+
+    '<div class="card" style="background:var(--bg)"><b>Me han invitado</b><div class="mute" style="margin:4px 0 6px">Escribe el código que aparece en Ajustes del otro móvil.'+(hay?' Los datos de este móvil se sustituirán por los de la familia (exporta antes una copia si los necesitas).':'')+'</div><input id="gj" placeholder="Pega tu invitación completa" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px"><button class="sec" id="gu" style="width:100%">Unirme</button></div>'+
     '<button class="sec" id="gx" style="width:100%;background:none">Salir de esta cuenta</button>');
   const F=Sync.F,nom=()=>{const n=$('gn').value.trim();if(!n)gmsg('Escribe tu nombre');return n};
   $('gx').onclick=salir;
@@ -138,14 +144,14 @@ function gateFamilia(){
       await F.setDoc(F.doc(Sync.db,'usuarios',Sync.uid),{fid});
       LS.set('origo.base',base);Store.ev.forEach(e=>{if(!e.por)e.por=Sync.uid});Store.save();
       Sync.nombres={[Sync.uid]:n};Sync.miembros=[Sync.uid];
-      await arrancar(fid,true);endGate();toast('Familia creada. Invita al otro móvil desde Ajustes',null)}
+      await comprobarPerfil(fid,true);toast('Familia creada. Invita al otro móvil desde Ajustes',null)}
     catch(x){Sync.fid=null;busy('gc',false);gmsg(x.code==='timeout'?'Necesitas conexión a internet para crear la familia':'No se pudo crear la familia ('+(x.code||'error')+')')}};
-  $('gu').onclick=async()=>{const n=nom();if(!n)return;const c=$('gj').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8)return gmsg('El código tiene 8 letras y números');busy('gu',true);gmsg('Uniéndote…');
-    try{await conTiempo(F.updateDoc(F.doc(Sync.db,'familias',c),'miembros',F.arrayUnion(Sync.uid),new F.FieldPath('nombres',Sync.uid),n),20000);
-      await F.setDoc(F.doc(Sync.db,'usuarios',Sync.uid),{fid:c});
-      ['bebe.ev','bebe.cfg','bebe.fotos','origo.pend','origo.seen','origo.base'].forEach(k=>localStorage.removeItem(k));
-      Store.ev=[];Object.keys(cfg).forEach(k=>delete cfg[k]);Object.keys(FOT).forEach(k=>delete FOT[k]);Sync.pend.clear();
-      await arrancar(c,false);endGate();toast('Te has unido a la familia',null)}
+  $('gu').onclick=async()=>{const n=nom();if(!n)return;const c=$('gj').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<25)return gmsg('Solicita una invitación individual nueva');busy('gu',true);gmsg('Uniéndote…');
+    try{
+      if(!navigator.onLine){busy('gu',false);return gmsg('Conéctate antes de usar la invitación.')}
+      const fid=await aceptarCodigo(c,n);
+      limpiarFamilia();
+      await comprobarPerfil(fid,false);toast('Te has unido a la familia',null)}
     catch(x){busy('gu',false);gmsg(x.code==='timeout'?'Necesitas conexión a internet para unirte':x.code&&x.code.includes('permission')||x.code==='not-found'?'Invitación cerrada, código no válido o ya perteneces a la familia':'No se pudo unir ('+(x.code||'error')+')')}};
 }
 async function salir(){
@@ -153,7 +159,7 @@ async function salir(){
   Sync.saliendo=true;
   try{await Sync.F.signOut(Sync.auth)}
   catch(_){Sync.saliendo=false;toast('No se pudo cerrar la sesión. Inténtalo de nuevo.',null);return}
-  Sync.unsub.forEach(u=>u());
+  limpiarFamilia();await limpiarCache();
   Object.keys(localStorage).filter(k=>/^(bebe|origo)\./.test(k)).forEach(k=>localStorage.removeItem(k));location.reload()}
 
 /* --- conexión: escuchar cambios de la familia y de los registros --- */
@@ -165,14 +171,15 @@ async function arrancar(fid,subirTodo){
   Sync.pend.clear();savePend();syncFot();
   Sync.unsub.forEach(u=>u());Sync.unsub=[];
   Sync.unsub.push(F.onSnapshot(F.doc(db,'familias',fid),s=>{
-    if(!s.exists())return;const d=s.data();Sync.vence=(d.invitacion?.toMillis?.()||0)+900000;Sync.miembros=d.miembros||[];Sync.nombres=d.nombres||{};LS.set('origo.miem',Sync.miembros);LS.set('origo.nom',Sync.nombres);
+    if(!s.exists())return;const d=s.data();Sync.canje=d.canje;Sync.miembros=d.miembros||[];Sync.nombres=d.nombres||{};LS.set('origo.miem',Sync.miembros);LS.set('origo.nom',Sync.nombres);
+    if(esAdmin()&&!Sync.adminActivo)escucharAdmin();
     mergeCfg(d.cfg||{});theme();softRender();
     if(!Sync.firstFam){Sync.firstFam=true;checkOnboard()}
-  },e=>{fbErr(e);if(String(e.code).includes('permission')&&!Sync.gate){Sync.ready=false;gateFamilia()}}));
+  },e=>{if(String(e.code).includes('permission'))renovarAcceso(false);else fbErr(e)}));
   const desde=Math.max(0,LS.get('origo.seen',0)-120000);
   Sync.unsub.push(F.onSnapshot(F.query(F.collection(db,'familias',fid,'eventos'),F.where('act','>',F.Timestamp.fromMillis(desde))),q=>{
     let seen=LS.get('origo.seen',0),ch=false;
-    q.docChanges().forEach(c=>{if(c.type==='removed')return;const d=c.doc.data();let e;try{e=leerJSON(d.j);if(!eventoValido(e)||e.tipo!==d.tipo||e.inicio!==d.inicio)return}catch(_){return}e.id=c.doc.id;
+    q.docChanges().forEach(c=>{if(c.type==='removed')return;const d=c.doc.data();let e;try{e=leerRegistro(c.doc);if(!e)return}catch(_){return}
       const cur=Store.ev.find(x=>x.id===e.id),je=JSON.stringify(e);
       if(!cur){Store.ev.push(e);ch=true}else if(JSON.stringify(cur)!==je){Object.keys(cur).forEach(k=>{if(!(k in e))delete cur[k]});Object.assign(cur,e);ch=true}
       if(!c.doc.metadata.hasPendingWrites&&d.act&&d.act.toMillis)seen=Math.max(seen,d.act.toMillis())});
@@ -191,15 +198,22 @@ async function iniciarFirebase(){
     F.onAuthStateChanged(Sync.auth,async u=>{
       if(Sync.local||Sync.saliendo)return;
       if(!u){Sync.ready=false;if(Sync.uid&&Sync.fid){Sync.uid=null;return salir()}return gateLogin()}
-      if(Sync.uid&&Sync.uid!==u.uid){Object.keys(localStorage).filter(k=>/^(bebe|origo)\./.test(k)).forEach(k=>localStorage.removeItem(k));location.reload();return}
+      if(Sync.uid&&Sync.uid!==u.uid){limpiarFamilia();await limpiarCache();Object.keys(localStorage).filter(k=>/^(bebe|origo)\./.test(k)).forEach(k=>localStorage.removeItem(k));location.reload();return}
       Sync.uid=u.uid;LS.set('origo.uid',u.uid);if(u.email){Sync.email=u.email;LS.set('origo.email',u.email)}Store.ev.forEach(e=>{if(!e.por&&!Sync.fid)e.por=u.uid});
+      if(sessionStorage.getItem('origo.sinAcceso')===u.uid){
+        sessionStorage.removeItem('origo.sinAcceso');
+        Sync.verificando=false;gateFamilia();
+        gmsg('No hay acceso a la familia anterior. Pide otra invitación o recarga para comprobar los permisos.');
+        return;
+      }
       let fid=Sync.fid;
       if(!fid){try{const s=await F.getDoc(F.doc(Sync.db,'usuarios',u.uid));fid=s.exists()&&s.data().fid}catch(_){}}
-      if(!fid){endGate();return gateFamilia()}
-      if(Sync.gate)endGate();
-      await arrancar(fid,false);softRender();
+      if(!fid){Sync.verificando=false;endGate();return gateFamilia()}
+      await comprobarPerfil(fid,false);
     });
   }catch(err){console.warn('Firebase no disponible',err);Sync.estado='Sin conexión: se enviará al volver';
+    if(Sync.fid&&completos(LS.get('origo.rol',''))){Sync.verificando=false;render()}
+    if(Sync.verificando)gate('<h2>Se necesita conexión para verificar los permisos</h2><p>Origo volverá a intentarlo cuando se recupere la conexión.</p>');
     if(!Sync.fid&&!Sync.local){gate('<h2 style="margin-top:0;text-align:center">Sin conexión</h2><div class="mute" style="text-align:center">La primera vez Origo necesita internet para entrar en tu cuenta, o puedes usarlo solo en este dispositivo.</div><button class="sec" id="ll" style="width:100%;margin-top:10px;background:var(--acc);color:var(--on)">Entrar sin cuenta</button><button class="sec" style="width:100%;margin-top:8px" onclick="location.reload()">Reintentar</button>');if($('ll'))$('ll').onclick=usarSinCuenta}
     window.addEventListener('online',()=>{if(!Sync.local)location.reload()},{once:true})}
 }

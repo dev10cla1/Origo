@@ -19,12 +19,10 @@ def allowed(uid,path,op,ups=None):
         m=members(s[1])
         if uid in m:return True
         if len(s)==2 and op=='update' and ups is not None and 'familias/'+s[1] in D:
-            if now() >= (D[path].get('invitacion') or {}).get('__ts',0)+900000 or len(m)>=6:return False
-            ks=[tuple(k) for k,_ in ups]
-            if set(ks)=={('miembros',),('nombres',uid)}:
-                for k,v in ups:
-                    if k==['miembros'] and not(isinstance(v,dict) and v.get('__au')==[uid]):return False
-                return True
+            inv=D.get(path+'/privado/invitacion',{})
+            if now() >= inv.get('fecha',{}).get('__ts',0)+900000 or len(m)>=6:return False
+            changes={tuple(k):v for k,v in ups}
+            return (changes.get(('miembros',)) or {}).get('__au')==[uid] and changes.get(('canje',))==inv['clave'] and D[path].get('canje')!=inv['clave']
         return False
     return False
 def setpath(d,segs,v):
@@ -41,6 +39,7 @@ def setpath(d,segs,v):
 def write(uid,ops):
     for o in ops:
         cre=o['op']=='set' and o['path'].count('/')==1 and o['path'].startswith('familias/') and o['path'] not in D and uid in (o['data'].get('miembros') or [])
+        if '/perfiles/' in o['path'] and o['path'].endswith('/'+uid) and any(x['path']==o['path'].split('/perfiles/')[0] and allowed(uid,x['path'],'update',x.get('ups')) for x in ops):continue
         if not cre and not allowed(uid,o['path'],o['op'],o.get('ups')):return err('permission-denied')
         if o['op']=='update' and o['path'] not in D:return err('not-found')
     for o in ops:
