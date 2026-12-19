@@ -17,4 +17,29 @@ assert.deepEqual(patrones([
   {tipo:'sueno',inicio:ahora-24*h,fin:ahora-22*h},
   {tipo:'sueno',inicio:ahora-h,fin:null}
 ],ahora).descanso,[3*h,2*h]);
+const dia=24*h;
+const noche={tipo:'sueno',inicio:ahora-19*h,fin:ahora-7*h};
+const diario=patrones([noche,{...noche,inicio:ahora-16*h},
+  {tipo:'toma',inicio:ahora,datos:{ml:110}},
+  {tipo:'toma',inicio:ahora-dia,datos:{ml:70}},
+  {tipo:'panal',inicio:ahora,datos:{k:'ambos'}},
+  {tipo:'panal',inicio:ahora-h,datos:{k:'pis'}}],ahora);
+assert.deepEqual(diario.hoy,{total:12*h,nocturno:10*h,tomas:1,panales:2,ml:110,mojados:2,deposiciones:1});
+assert.deepEqual(diario.cambios,[]);
+const semana=Array.from({length:7},(_,i)=>ahora-i*dia);
+const siestas=semana.map(t=>({tipo:'sueno',inicio:t-3*h,fin:t-2*h}));
+assert.equal(patrones(siestas,ahora).siesta.mediana,h);
+assert.equal(patrones(siestas.slice(1).map(e=>({...e,fin:null})),ahora).siesta,null);
+const mixtos=semana.map(t=>({tipo:'panal',inicio:t-h,datos:{k:'ambos'}}));
+assert.deepEqual(patrones(mixtos,ahora).horarios,[{hora:12,dias:7}]);
+assert.deepEqual(patrones(Array(6).fill(mixtos[0]),ahora).horarios,[]);
+const regulares=Array.from({length:64},(_,i)=>({tipo:'toma',inicio:ahora-h-i*3*h}));
+const adulto=patrones(regulares,ahora,5),reciente=patrones(regulares,ahora,1);
+assert.ok(reciente.toma.muestras<adulto.toma.muestras);
+assert.equal(adulto.toma.confianza,'alta');
+assert.deepEqual(adulto.cambios,[]);
+assert.deepEqual(patrones(regulares.slice(2),ahora).cambios,[{campo:'tomas',dias:7,diferencia:-2}]);
+const variables=semana.flatMap(t=>[0,.5,5,5.5].map(x=>({tipo:'toma',inicio:t-x*h})));
+assert.equal(patrones(variables,ahora).toma.confianza,'baja');
+assert.equal(patrones(variables,ahora).toma.rango,null);
 console.log('Patrones OK');

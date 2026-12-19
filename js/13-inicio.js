@@ -27,12 +27,14 @@ function tick(){
   if(!$('wk'))return;
   if($('ago')&&s.last)$('ago').textContent='hace '+dur(n-s.last.inicio);
   if($('pago')&&s.lastPan)$('pago').textContent='hace '+dur(n-s.lastPan.inicio);
-  const[lo,hi]=ventana(ageM()),dot=c=>{$('sd').style.background=c;$('sd').style.boxShadow='0 0 0 4px color-mix(in srgb,'+c+' 22%,transparent)'};
+  const personal=$('ritmo')?.querySelector('[data-vigilia]')?.dataset.vigilia;
+  const [lo,hi]=personal?personal.split(',').map(x=>Math.round(x/60000)):ventana(ageM());
+  const dot=c=>{$('sd').style.background=c;$('sd').style.boxShadow='0 0 0 4px color-mix(in srgb,'+c+' 22%,transparent)'};
   if(s.S){$('wkl').textContent='Durmiendo';$('wk').textContent=clock(n-s.S.inicio);$('wkh').textContent='desde las '+hm(s.S.inicio);$('wbar').style.width='0';dot('#f7c97f')}
   else if(s.lastSleep){
     const mins=(n-s.lastSleep.fin)/60000,p=Math.min(100,mins/hi*100),c=mins>=hi?'var(--hbad,#f29a8d)':mins>=lo?'var(--hwarn,#f2c27d)':'var(--hok,#7fe0c4)';
     $('wkl').textContent='Despierto';$('wk').textContent=dur(n-s.lastSleep.fin);
-    $('wkh').textContent=mins>=hi?'Ya pasó su ventana de sueño':mins>=lo?'Buen momento para dormir':'Ventana de sueño: '+lo+'–'+hi+' min';
+    $('wkh').textContent=(personal?'Vigilia habitual':'Referencia por edad')+' · '+lo+'–'+hi+' min';
     $('wbar').style.width=p+'%';$('wbar').style.background=c;dot(c);
   }else{$('wkl').textContent='Estado';$('wk').textContent='Sin siestas aún';$('wkh').textContent='Ventana: '+lo+'–'+hi+' min';$('wbar').style.width='0';dot('#7fe0c4')}
 }
@@ -69,8 +71,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){theme();t
 iniciarFirebase();
 /* Pide al navegador que no borre los datos de Origo si el móvil anda justo de espacio */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(_){}
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.controller?.postMessage('origo-check'),{once:true});
+}
 if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='origo-update')toast('Hay una versión nueva de Origo',()=>location.reload(),'Actualizar',20000)});
 }
-setInterval(()=>{if(!document.hidden&&$('ritmo'))$('ritmo').innerHTML=informeLocal()},60000);
+setInterval(()=>{if(!document.hidden&&!Sync.limitado&&!Sync.verificando&&!Sync.cambiando&&!Sync.saliendo&&$('ritmo'))$('ritmo').innerHTML=informeLocal()},60000);

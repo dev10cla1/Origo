@@ -167,7 +167,7 @@ Object.assign(ACT,{
     if(!d.peso&&!d.talla&&!d.pc)return false;
     const e=Store.add({tipo:'medida',inicio:new Date($('md').value+'T12:00').getTime(),fin:null,datos:d});toast('Medidas guardadas',()=>Store.patch(e.id,{borrado:true}))});},
   resumen(){
-    const s=state(),n=Date.now(),t24=n-864e5,mo=s.L.find(e=>e.tipo==='momento'||(e.tipo==='alim'&&e.datos.nota)),ci=(cfg.citas||[]).filter(c=>new Date(c.f)>n).sort((a,b)=>a.f<b.f?-1:1)[0];
+    const s=state(),n=Date.now(),mo=s.L.find(e=>e.tipo==='momento'||(e.tipo==='alim'&&e.datos.nota)),ci=(cfg.citas||[]).filter(c=>new Date(c.f)>n).sort((a,b)=>a.f<b.f?-1:1)[0];
     const row=(a,b)=>'<div class="it"><span>'+a+'</span><span class="mute" style="text-align:right;max-width:62%">'+b+'</span></div>';
     if(!nacido()){
       const d=diasParto(),sem=semGest(),ultS=s.movs.find(e=>e.datos.ses),fxm=x=>(Math.round(x*10)/10).toString().replace('.',',');
@@ -181,12 +181,12 @@ Object.assign(ACT,{
         (mo?row('Último recuerdo',esc(mo.datos.t||'Foto')):'')+
         (ci?row('Próxima cita',esc(ci.t)+' · '+citaF(ci)):''),'Cerrar');
     }
-    const sl=s.L.filter(e=>e.tipo==='sueno'&&e.fin&&e.fin>t24),tot=sl.reduce((a,e)=>a+e.fin-Math.max(e.inicio,t24),0),T=s.L.find(e=>e.tipo==='temp');
+    const T=s.L.find(e=>e.tipo==='temp');
     panel('<h2 style="margin-top:0">Resumen de '+esc(cfg.nombre||'Bebé')+'</h2><div class="mute">Con los registros de ORIGO a las '+hm(n)+'</div>'+
       porHoy(s.L)+row('Última toma',s.last?hm(s.last.inicio)+' · hace '+dur(n-s.last.inicio)+(s.last.datos.ml?' · '+s.last.datos.ml+' ml':'')+porTxt(s.last):'Sin registros')+
       row('Último pañal',s.lastPan?hm(s.lastPan.inicio)+' · '+PK[s.lastPan.datos.k]+porTxt(s.lastPan):'Sin registros')+
       row('Último sueño',s.S?'Durmiendo desde las '+hm(s.S.inicio)+porTxt(s.S):s.lastSleep?hm(s.lastSleep.inicio)+'–'+hm(s.lastSleep.fin)+' ('+dur(s.lastSleep.fin-s.lastSleep.inicio)+')'+porTxt(s.lastSleep):'Sin registros')+
-      row('Descanso en 24 h',sl.length?dur(tot)+' en '+sl.length+(sl.length===1?' periodo':' periodos'):'Sin registros')+
+      '<h2>Últimas 24 horas</h2>'+resumenRitmo(patrones(s.L,n,cfg.nac?ageM():null))+
       (T?row('Última temperatura',T.datos.c+' °C · '+new Date(T.inicio).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'')+
       infos().filter(i=>i.last).map(i=>row('Medicación · '+esc(i.p.farmaco),i.ok?'Se puede dar otra dosis':'Próxima a las '+hm(i.next))).join('')+
       (mo?row('Última nota',esc(mo.tipo==='momento'?mo.datos.t:mo.datos.n+': '+mo.datos.nota)):'')+
