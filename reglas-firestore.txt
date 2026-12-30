@@ -31,10 +31,11 @@ service cloud.firestore {
         && d.inicio is int && d.inicio > 0 && d.datos is map
         && ((d.tipo == 'panal' && d.datos.keys().hasOnly(['k'])
           && d.datos.k in ['pis','caca','ambos','seco'])
-        || (d.tipo == 'toma' && d.datos.keys().hasOnly(['ml','leche','lado','min'])
+        || (d.tipo == 'toma' && d.datos.keys().hasOnly(['ml','leche','lado','min','brazo'])
           && d.datos.leche in ['materna','formula','pecho']
           && d.datos.ml is number && d.datos.ml >= 0
           && d.datos.get('lado','') in ['','i','d','a']
+          && d.datos.get('brazo','') in ['','i','d']
           && d.datos.get('min',0) is number));
     }
     match /usuarios/{uid} {

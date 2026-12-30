@@ -20,6 +20,7 @@ function state(){
   const movAvg7=movDias?m7.reduce((a,e)=>a+movN(e),0)/movDias:0;
   return stC={L,t0,last:tomas[0],tomasHoy:tomas.filter(e=>e.inicio>=t0),pan,
     lastPan:L.find(e=>e.tipo==='panal'),S:L.find(e=>e.tipo==='sueno'&&!e.fin),lastSleep:L.find(e=>e.tipo==='sueno'&&e.fin),
+    posS:L.find(e=>e.tipo==='postura'&&!e.fin),
     movs,movS,movHoy,lastMov,movAvg7};
 }
 

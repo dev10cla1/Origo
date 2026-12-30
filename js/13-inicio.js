@@ -5,10 +5,12 @@ function tick(){
   if(Sync.limitado){if(!document.hidden&&Date.now()-Sync.ultimoTurno>60000)vistaTurno();return}
   if(document.hidden)return; /* con la pantalla apagada o la app en segundo plano no se gasta batería */
   if(dayStart()!==diaR){diaR=dayStart();softRender();return} /* ha cambiado el día: rehacer «hoy» */
-  const s=state(),n=Date.now();
-  if(s.S&&tab!=='hoy'){$('ban').style.display='flex';$('bant').textContent='Durmiendo · '+clock(n-s.S.inicio);$('banb').textContent='Despertó'}
-  else if(s.movS&&tab!=='hoy'){$('ban').style.display='flex';$('bant').textContent='Contando · '+(s.movS.datos.cnt||0)+' mov. · '+clock(n-s.movS.inicio);$('banb').textContent='Terminar'}
-  else $('ban').style.display='none';
+  const s=state(),n=Date.now(),enPostura=tab==='mas'&&masSub==='des'&&sub==='pos';
+  if(s.posS&&!enPostura){$('ban').style.display='flex';$('ban').dataset.m='pos';$('bant').textContent='Boca abajo · '+clock(n-s.posS.inicio);$('banb').textContent='Parar'}
+  else if(s.S&&tab!=='hoy'){$('ban').style.display='flex';$('ban').dataset.m='sue';$('bant').textContent='Durmiendo · '+clock(n-s.S.inicio);$('banb').textContent='Despertó'}
+  else if(s.movS&&tab!=='hoy'){$('ban').style.display='flex';$('ban').dataset.m='mov';$('bant').textContent='Contando · '+(s.movS.datos.cnt||0)+' mov. · '+clock(n-s.movS.inicio);$('banb').textContent='Terminar'}
+  else{$('ban').style.display='none';$('ban').dataset.m=''}
+  if(enPostura&&typeof tickPostura==='function')tickPostura(s,n);
   if($('invitacion') && Sync.vence<=n){
     render();return;
   }

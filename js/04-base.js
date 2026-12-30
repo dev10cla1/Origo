@@ -51,13 +51,16 @@ let tt,undoFn;
 function toast(msg,fn,lbl,ms){$('tmsg').textContent=msg;$('toast').style.display='flex';undoFn=fn;$('undo').textContent=lbl||'Deshacer';$('undo').hidden=!fn;clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',ms||5000)}
 $('undo').onclick=()=>{if(undoFn)undoFn();$('toast').style.display='none'};
 function chips(id,opts,sel){return'<div class="chips" id="'+id+'">'+opts.map(([v,l])=>'<button type="button" data-v="'+v+'" class="'+(v===sel?'on':'')+'">'+l+'</button>').join('')+'</div>'}
-document.addEventListener('click',e=>{const b=e.target.closest('.chips button');if(!b)return;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+document.addEventListener('click',e=>{const b=e.target.closest('.chips button');if(!b)return;
+  if(b.parentNode.id==='br'&&b.classList.contains('on')){b.classList.remove('on');return}
+  b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   if(b.parentNode.id==='lt'&&$('tml')){const p=b.dataset.v==='pecho';$('tml').hidden=p;$('tpe').hidden=!p}});
 const chipVal=id=>document.querySelector('#'+id+' button.on')?.dataset.v;
 
 /* ===== Registros ===== */
 const lastMl=()=>{const t=Store.live().find(e=>e.tipo==='toma'&&e.datos.ml);return t?t.datos.ml:120};
 const lastLeche=()=>{const t=Store.live().find(e=>e.tipo==='toma');return t?t.datos.leche:'formula'};
+const lastBrazo=()=>{const t=Store.live().find(e=>e.tipo==='toma'&&e.datos.leche!=='pecho'&&e.datos.brazo);return t?t.datos.brazo:''};
 function addEv(tipo,datos,inicio,msg){
   if(Sync.limitado)return guardarTurno(tipo,datos,inicio);
   const dec=tipo==='panal'&&cfg.talla&&(cfg.stock||{})[cfg.talla]>0;
@@ -116,4 +119,9 @@ function sheetMov(){
     addEv('mov',{k,int,nota},toTs($('hr').value),'Movimiento registrado');
   });
 }
-$('banb').onclick=()=>{if(Store.live().find(e=>e.tipo==='sueno'&&!e.fin))toggleSueno();else if(movActiva())movSesToggle()};
+$('banb').onclick=()=>{
+  const m=$('ban').dataset.m;
+  if(m==='pos'&&typeof posToggle==='function')return posToggle();
+  if(m==='sue'||(!m&&Store.live().find(e=>e.tipo==='sueno'&&!e.fin)))return toggleSueno();
+  if(m==='mov'||(!m&&movActiva()))return movSesToggle();
+};

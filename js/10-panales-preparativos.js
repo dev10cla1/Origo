@@ -147,14 +147,18 @@ document.addEventListener('click',e=>{
 });
 
 function gastoForm(r){
-  const cats=[...new Set([...CATS.filter(c=>c!==CATS[6]),...extraCats(),'Otros'])],openPk=!!(r.paq||r.upp);
+  const cats=[...new Set([...CATS.filter(c=>c!==CATS[6]),...extraCats(),'Otros'])],openPk=!!(r.paq||r.upp),
+    openMas=!!(r.seg||r.tienda||r.nota||openPk);
   return'<label>Concepto</label><input id="gn2" placeholder="Ej.: Toallitas, leche, farmacia" value="'+esc(r.n)+'">'+
     '<label>Categoría</label><select id="gc2">'+cats.map(c=>'<option'+(c===r.c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select>'+
     '<div class="grid"><div><label>Valor total (€)</label><input id="gp2" type="text" inputmode="decimal" value="'+esc(r.p)+'"></div><div><label>Fecha</label><input id="gf2" type="date" value="'+esc(r.f||(r.id?'':dkey(0)))+'"></div></div>'+
-    ecoCampos(r,'ged')+'<label>Condición</label>'+chips('gseg',[['0','Nuevo'],['1','2.ª mano']],r.seg?'1':'0')+
-    '<div id="gvrbox"'+(r.seg?'':' hidden')+'><label>Precio nuevo de referencia (€, opcional)</label><input id="gvr2" type="text" inputmode="decimal" value="'+esc(r.vr)+'"></div>'+
-    '<details class="fdet"'+(openPk?' open':'')+'><summary>Desglosar paquetes (precio por unidad)</summary><div class="grid"><div><label>Paquetes</label><input id="gpq2" type="number" inputmode="numeric" value="'+esc(r.paq)+'"></div><div><label>Unidades por paquete</label><input id="gup2" type="number" inputmode="numeric" value="'+esc(r.upp)+'"></div></div></details>'+
-    '<label>Tienda (opcional)</label><input id="gt2" value="'+esc(r.tienda)+'"><label>Notas (opcional)</label><input id="go2" value="'+esc(r.nota)+'">';
+    ecoCampos(r,'ged')+
+    '<details class="fdet"'+(openMas?' open':'')+'><summary>Más detalles (2.ª mano, paquetes, tienda, nota)</summary>'+
+      '<label>Condición</label>'+chips('gseg',[['0','Nuevo'],['1','2.ª mano']],r.seg?'1':'0')+
+      '<div id="gvrbox"'+(r.seg?'':' hidden')+'><label>Precio nuevo de referencia (€, opcional)</label><input id="gvr2" type="text" inputmode="decimal" value="'+esc(r.vr)+'"></div>'+
+      '<details class="fdet"'+(openPk?' open':'')+'><summary>Desglosar paquetes (precio por unidad)</summary><div class="grid"><div><label>Paquetes</label><input id="gpq2" type="number" inputmode="numeric" value="'+esc(r.paq)+'"></div><div><label>Unidades por paquete</label><input id="gup2" type="number" inputmode="numeric" value="'+esc(r.upp)+'"></div></div></details>'+
+      '<label>Tienda (opcional)</label><input id="gt2" value="'+esc(r.tienda)+'"><label>Notas (opcional)</label><input id="go2" value="'+esc(r.nota)+'">'+
+    '</details>';
 }
 function gastoRead(r){
   const n=$('gn2').value.trim(),p=numD('gp2');if(!n||!ecoLeer(r,'ged',p))return false;
@@ -214,8 +218,8 @@ function vPan(){
   return h;
 }
 function vMas(){
-  if(masSub){const T={eco:()=>'<h1>Economía</h1>'+vEco(),des:vDes,pan:vPan,prep:vPrep,aju:vAju};return T[masSub]()}
-  const R=[['eco','Economía','Compras, regalos y previsiones',ECO_IC],['pan','Pañales','Existencias, compras y consumo',IC.panal],['prep','Preparativos','Lista de productos y economía',IC.prep],['des','Desarrollo','Hitos, momentos y alimentación complementaria',IC.alim],['aju','Ajustes','Perfil del bebé, tema y copia de seguridad',ico.aju]];
+  if(masSub){const T={eco:()=>vEco(true),des:vDes,pan:vPan,prep:vPrep,aju:vAju};return T[masSub]()}
+  const R=[['eco','Economía','Compras, regalos y previsiones',ECO_IC],['pan','Pañales','Existencias, compras y consumo',IC.panal],['prep','Preparativos','Lista de productos y economía',IC.prep],['des','Desarrollo','Diario, hitos, postura y alimentación',IC.alim],['aju','Ajustes','Perfil del bebé, tema y copia de seguridad',ico.aju]];
   return'<h1>Más</h1><div class="card" style="padding:0 14px;margin-top:12px">'+R.map(([k,t,d,ic])=>'<div class="it mi" data-a="mas" data-v="'+k+'"><div class="ic g0">'+ic+'</div><div style="flex:1"><b>'+t+'</b><div class="mute">'+d+'</div></div><span class="mute">›</span></div>').join('')+'</div>';
 }
 

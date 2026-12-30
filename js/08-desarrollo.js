@@ -13,7 +13,7 @@ const dkey=i=>{const d=new Date();d.setDate(d.getDate()+i);return d.toLocaleDate
 const edadM=()=>cfg.nac?mesesDe(Date.now()):0;
 const hitoAbierto=m=>openG[m]!==undefined?openG[m]:(edadM()>=m-1.5&&edadM()<=m+2);
 function vDes(){
-  return'<h1>Desarrollo</h1>'+SG('sub',[['mom','Diario',IC.momento],['hit','Hitos',ISG.est],['ali','Alimentos',IC.alim]],sub)+({mom:vMom,hit:vHit,ali:vAli})[sub]();
+  return'<h1>Desarrollo</h1>'+SG('sub',[['mom','Diario',IC.momento],['hit','Hitos',ISG.est],['pos','Postura',IC.postura],['ali','Alimentos',IC.alim]],sub)+({mom:vMom,hit:vHit,pos:vPos,ali:vAli})[sub]();
 }
 Object.assign(ACT,{
   sub(v){sub=v;render()},

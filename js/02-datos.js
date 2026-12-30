@@ -37,7 +37,17 @@ function leerJSON(texto){
   });
 }
 function eventoValido(e){
-  return e && typeof e.id==='string' && /^[a-zA-Z0-9_-]+$/.test(e.id) &&
-    typeof e.tipo==='string' && Number.isFinite(e.inicio) &&
-    e.datos && typeof e.datos==='object' && !Array.isArray(e.datos);
+  if(!e || typeof e.id!=='string' || !/^[a-zA-Z0-9_-]+$/.test(e.id) ||
+    typeof e.tipo!=='string' || !e.tipo.length || e.tipo.length>40 ||
+    !Number.isFinite(e.inicio) ||
+    (e.fin!=null && !Number.isFinite(e.fin)) ||
+    !e.datos || typeof e.datos!=='object' || Array.isArray(e.datos))return false;
+  if(e.tipo==='postura'){
+    if(e.fin!=null && e.fin<e.inicio)return false;
+    if(e.datos.modo!=null && !['crono','rapido'].includes(e.datos.modo))return false;
+    if(e.datos.min!=null && (!Number.isFinite(e.datos.min) || e.datos.min<0))return false;
+    if(e.datos.nota!=null && typeof e.datos.nota!=='string')return false;
+  }
+  if(e.tipo==='toma' && e.datos.brazo!=null && !['','i','d'].includes(e.datos.brazo))return false;
+  return true;
 }

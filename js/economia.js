@@ -66,19 +66,30 @@ const Eco = (() => {
   return {tipos,gratuitos,abonos,cent,suma,fila,libro,total,grupos,presupuesto,etapa};
 })();
 
-const ecoUI={vista:'resumen',grupo:'cat',desde:'',hasta:'',privado:false,busca:'',tipo:''};
-const ecoBtn=(accion,texto,v='')=>'<button class="sec" data-a="'+accion+'" data-v="'+esc(v)+'">'+esc(texto)+'</button>';
+const ecoUI={vista:'resumen',sub:'stats',mfil:'all',grupo:'cat',desde:'',hasta:'',privado:false,busca:'',tipo:''};
+const ecoBtn=(accion,texto,v='',cls='')=>'<button class="sec'+(cls?' '+cls:'')+'" data-a="'+accion+'" data-v="'+esc(v)+'">'+esc(texto)+'</button>';
 const ecoImporte=n=>eur(n/100);
 const ecoLinea=(titulo,n)=>'<div class="it"><span>'+esc(titulo)+'</span><b>'+ecoImporte(n)+'</b></div>';
 const ecoInput=(id,titulo,v='',tipo='text')=>'<label for="'+id+'">'+esc(titulo)+'</label><input id="'+id+'" type="'+tipo+'" value="'+esc(v)+'">';
 const ecoCheck=(id,titulo,activo)=>'<label class="ecoin"><input type="checkbox" id="'+id+'" '+(activo?'checked':'')+'>'+esc(titulo)+'</label>';
 const ecoOpts=(items,sel)=>Object.entries(items).map(([v,t])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(t)+'</option>').join('');
+const ECO_SVG={
+  ojo:'<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+  ojoOff:'<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8M9.4 5.9A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.9M6.2 6.6A17 17 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.4 9.4 0 0 0 4.3-1"/></svg>',
+  filtro:'<svg viewBox="0 0 24 24"><path d="M4 5h16l-6.2 7.2V19l-3.6-1.8v-5z"/></svg>',
+  exportar:'<svg viewBox="0 0 24 24"><path d="M12 4v11M8 8l4-4 4 4M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>',
+  compra:'<svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+  regalo:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-2 0-4-1-4-2.5S9.5 3 11 4.2 12 8 12 8zm0 0c2 0 4-1 4-2.5S14.5 3 13 4.2 12 8 12 8z"/></svg>',
+  abono:'<svg viewBox="0 0 24 24"><path d="M12 5v14M7 14l5 5 5-5"/></svg>',
+  pend:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg>'
+};
 
 function ecoCampos(x,origen){
   const r=Eco.fila(x,origen), rapido=origen==='ged',pan=origen==='epan';
   const modos=rapido?Object.fromEntries(Object.entries(Eco.tipos).filter(([k])=>k!=='pendiente')):
     {regalo:'Regalo',herencia:'Heredado',muestra:'Muestra gratuita',prestamo:'Préstamo'};
   const grupo=(id,visible,h)=>'<div id="'+id+'"'+(visible?'':' hidden')+'>'+h+'</div>';
+  const openOpc=!!(x.donante||x.gracias||r.estimado||x.soloStock||r.regalo);
   return '<div class="ecoficha">'+
     (!pan?grupo('emodoBox',rapido||x.s==='reg','<label>Forma de adquisición</label><select id="emodo">'+ecoOpts(modos,r.tipo)+'</select>'):'')+
     (origen==='pe'?grupo('epromBox',x.s==='pend',ecoCheck('eprom','Me lo van a regalar',x.prometido)):'')+
@@ -87,10 +98,12 @@ function ecoCampos(x,origen){
       ecoInput('eaporte','Parte regalada del total (€)',x.aporte||'')+
       '<div class="mute">Si cuesta 500 € y te regalan 300 €, indica 500 € arriba y 300 € aquí.</div>')+
     '<div class="mute" id="ereparto" aria-live="polite"></div>'+
-    grupo('edonBox',r.regalo||['compra','prestamo','pendiente'].includes(r.tipo),
-      ecoInput('edon','De quién viene (opcional)',x.donante)+ecoCheck('egracias','Ya di las gracias',x.gracias))+
-    ecoCheck('eest','El valor es aproximado',r.estimado)+
-    (pan?ecoCheck('estock','Solo stock · ya registrado en Economía',x.soloStock):'')+
+    '<details class="fdet"'+(openOpc?' open':'')+'><summary>Opciones de origen y valor</summary>'+
+      grupo('edonBox',r.regalo||['compra','prestamo','pendiente'].includes(r.tipo),
+        ecoInput('edon','De quién viene (opcional)',x.donante)+ecoCheck('egracias','Ya di las gracias',x.gracias))+
+      ecoCheck('eest','El valor es aproximado',r.estimado)+
+      (pan?ecoCheck('estock','Solo stock · ya registrado en Economía',x.soloStock):'')+
+    '</details>'+
     '<details class="fdet"><summary>Ticket, plazos y seguimiento</summary>'+
       ecoInput('egar','Fin de garantía',x.garantia,'date')+ecoInput('edev','Devolver antes de',x.devolver,'date')+
       (rapido?ecoCheck('emensual','Prever esta compra cada mes',x.mensual)+
@@ -203,45 +216,44 @@ function ecoFiltrar(L){
       .join(' ').toLowerCase().includes(busca.toLowerCase())));
 }
 
-function ecoResumen(L){
-  const t=Eco.total(L), pct=t.valor?Math.round(t.donado/t.valor*100):0;
+function ecoResumen(L,compacto){
+  const t=Eco.total(L), pct=t.valor?Math.round(t.donado/t.valor*100):0, pc=t.valor?100-pct:0;
   const estimados=L.filter(r=>r.estimado&&r.valor).length;
   const faltan=L.filter(r=>!r.bruto&&!r.previsto&&r.tipo!=='prestamo').length;
   const promesas=Eco.suma(L.filter(r=>r.tipo==='promesa'),'bruto');
-  return '<div class="card ecohero"><div class="mute">Valor adquirido · incluye regalos</div>'+
-    '<strong>'+ecoImporte(t.valor)+'</strong><div class="ecoBar"><i style="width:'+(t.valor?100-pct:0)+'%"></i><i style="width:'+pct+'%"></i></div>'+
-    '<div class="grid"><div>Pagado en casa<b>'+ecoImporte(t.pagado)+'</b></div><div>Regalado · '+pct+' %<b>'+ecoImporte(t.donado)+'</b></div></div>'+
+  const avisos=[estimados&&pl(estimados,'valor estimado','valores estimados'),faltan&&pl(faltan,'movimiento sin valorar','movimientos sin valorar')].filter(Boolean).join(' · ');
+  const desglose=ecoLinea('Valor adquirido',t.valor)+
     (t.credito?ecoLinea('Dinero recibido y recuperado',t.credito):'')+
-    ecoLinea('Desembolso neto familiar',t.neto)+
-    '<div class="mute">El neto descuenta dinero recibido, devoluciones, reembolsos y ventas. Los préstamos quedan fuera. Registra cada aportación una sola vez, como regalo parcial o como dinero recibido.</div>'+
-    (estimados?'<p>'+pl(estimados,'valor estimado','valores estimados')+'</p>':'')+
-    (faltan?'<p>'+pl(faltan,'movimiento sin valorar','movimientos sin valorar')+'</p>':'')+'</div>'+
-    '<div class="card">'+ecoLinea('Ahorro de segunda mano',t.ahorro)+ecoLinea('Equivalente nuevo estimado',t.valor+t.ahorro)+
-    ecoLinea('Pendiente de comprar',t.prev)+ecoLinea('Regalos prometidos',promesas)+
-    ecoLinea('Valor previsto con pendientes',t.valor+t.prev+promesas)+ecoLinea('Neto previsto en casa',t.neto+t.prev)+
-    '<div class="mute">'+L.filter(r=>r.previsto&&!r.bruto).length+' pendientes sin precio. Los importes desconocidos no se suman.</div></div>';
+    ecoLinea('Ahorro de segunda mano',t.ahorro)+
+    ecoLinea('Equivalente nuevo estimado',t.valor+t.ahorro)+
+    ecoLinea('Pendiente de comprar',t.prev)+
+    ecoLinea('Regalos prometidos',promesas)+
+    ecoLinea('Valor previsto con pendientes',t.valor+t.prev+promesas)+
+    ecoLinea('Neto previsto en casa',t.neto+t.prev)+
+    '<div class="mute" style="margin-top:8px">El neto descuenta dinero recibido, devoluciones, reembolsos y ventas. Los préstamos quedan fuera. '+L.filter(r=>r.previsto&&!r.bruto).length+' pendientes sin precio.</div>';
+  return '<div class="card ecohero">'+
+    '<div class="ecohero-lbl">Desembolso neto familiar</div>'+
+    '<strong>'+ecoImporte(t.neto)+'</strong>'+
+    '<div class="ecoBar"><i style="width:'+pc+'%"></i><i style="width:'+pct+'%"></i></div>'+
+    (t.valor?'<div class="eco-pct"><span>'+pc+' %</span><span>'+pct+' %</span></div>':'')+
+    '<div class="eco-cols"><div><span class="eco-cl">En casa</span><b>'+ecoImporte(t.pagado)+'</b></div><div><span class="eco-cl">Regalado · '+pct+' %</span><b>'+ecoImporte(t.donado)+'</b></div></div>'+
+    (avisos?'<div class="mute eco-avisos">'+avisos+'</div>':'')+
+    (compacto?'':'<details class="eco-det"><summary><span>Ver desglose completo</span><span aria-hidden="true">›</span></summary><div class="eco-detb">'+desglose+'</div></details>')+
+    '</div>';
 }
 
-function ecoPrevision(L){
+function ecoPrevision(L,plegable){
   const hoy=dkey(0),mes=hoy.slice(0,7),inicio=new Date(mes+'-01T12:00');
   const clave=i=>mesKey(new Date(inicio.getFullYear(),inicio.getMonth()+i,1));
   const mensual=i=>Eco.total(L.filter(r=>r.mes===clave(i)&&r.fecha<=hoy)).neto;
   const actual=mensual(0),anterior=mensual(-1),tope=presuOn()?Eco.cent(cfg.presu.$mes):0;
-  let h='<h2>Este mes</h2><div class="card">'+ecoLinea('Neto hasta hoy',actual)+
-    (L.some(r=>r.mes===clave(-1))?ecoLinea('Mes anterior completo',anterior):'<p class="mute">Sin registros el mes anterior.</p>');
   const anteriorParcial=Eco.total(L.filter(r=>r.mes===clave(-1)&&r.fecha.slice(8)<=hoy.slice(8))).neto;
-  if(anteriorParcial>0&&actual>=0){
+  const varTxt=(anteriorParcial>0&&actual>=0)?(()=>{
     const variacion=Math.round(100*(actual-anteriorParcial)/anteriorParcial);
-    h+='<p class="mute">'+(variacion?Math.abs(variacion)+' % '+(variacion>0?'más':'menos'):'Mismo gasto')+
-      ' que hasta esta fecha del mes anterior, según lo registrado.</p>';
-  }
-  if(tope){
-    h+=ecoLinea('Límite mensual',tope)+ecoLinea(actual>tope?'Exceso':'Disponible',Math.abs(tope-actual));
-    if(actual>=tope*.8)h+='<p class="ecoaviso">Has utilizado el '+Math.round(actual/tope*100)+' % de tu presupuesto mensual.</p>';
-  }
+    return (variacion?Math.abs(variacion)+' % '+(variacion>0?'más':'menos'):'Mismo gasto')+' que hasta esta fecha del mes anterior.';
+  })():'';
   const plazos=L.flatMap(r=>[['Garantía',r.x.garantia],['Devolución',r.x.devolver]]
     .filter(([,f])=>f>=hoy&&f<=dkey(30)).map(([k,f])=>esc(k+' · '+r.nombre+' · '+fCorta(f))));
-  if(plazos.length)h+='<h3>Vencen en los próximos 30 días</h3>'+plazos.join('<br>');
   const recurrentes=L.filter(r=>r.x.mensual&&r.tipo==='compra'&&r.fecha<=hoy);
   const fijo=Eco.suma(recurrentes,'pagado');
   const base=L.filter(r=>r.origen==='ged'&&r.tipo==='compra'&&!r.x.mensual&&
@@ -255,23 +267,34 @@ function ecoPrevision(L){
   const disponibles=valido?Math.max(0,stock-c.dia*resto):0;
   const pan=valido?Eco.cent(Math.max(0,Math.ceil(c.dia*dias-disponibles))*precio):0;
   const pred=fijo+variable+pan;
-  h+='</div><h2>Próximo mes · '+esc(mesLbl(clave(1)))+'</h2><div class="card">'+
-    ecoLinea('Compras mensuales',fijo)+(recurrentes.length?'<p class="mute">'+recurrentes.map(r=>esc(r.nombre)).join(' · ')+'</p>':'')+
-    (meses>=2?ecoLinea('Gastos rápidos habituales',variable):'<p class="mute">Para calcular la media hacen falta gastos rápidos en dos de los tres meses cerrados.</p>');
-  if(valido)h+=ecoLinea('Valor del consumo de pañales',Eco.cent(c.dia*dias*precio))+
-    ecoLinea('Reposición estimada',pan)+'<p class="mute">La talla actual duraría hasta el '+fCorta(dkey(Math.floor(stock/c.dia)))+'. Incluye las existencias regaladas.</p>';
-  else h+='<p class="mute">Para prever pañales hacen falta talla, compras con precio y al menos dos días de seguimiento.</p>';
-  if(valido||fijo||variable){
-    h+=ecoLinea('Previsión mensual parcial',pred);
-    if(tope&&pred>tope)h+='<p class="ecoaviso">La previsión supera el límite en '+ecoImporte(pred-tope)+'.</p>';
-    if(cfg.nac){
-      const fin=new Date(cfg.nac+'T12:00');fin.setFullYear(fin.getFullYear()+1);
-      const diasRestantes=Math.max(0,(fin-new Date((hoy<cfg.nac?cfg.nac:hoy)+'T12:00'))/864e5);
-      const registrado=Eco.total(L.filter(r=>r.fecha>=cfg.nac&&r.fecha<fIso(fin)&&r.fecha<=hoy)).neto;
-      if(diasRestantes)h+=ecoLinea('Primer año · neto estimado',registrado+Math.round(pred*diasRestantes/30.44));
-    }
-  }
-  return h+'<p class="mute">La previsión suma pagos mensuales, media de gastos rápidos de los meses con datos y reposición de pañales. Para el primer año se añade al neto desde el nacimiento una proyección al mismo ritmo. Excluye preparativos pendientes y futuras ayudas.</p></div>';
+  const prevBody=ecoLinea('Compras mensuales',fijo)+
+    (recurrentes.length?'<div class="mute" style="margin:-4px 0 8px">'+recurrentes.map(r=>esc(r.nombre)).join(' · ')+'</div>':'')+
+    (meses>=2?ecoLinea('Gastos rápidos habituales',variable):'<div class="mute" style="margin:6px 0">Para la media hacen falta gastos rápidos en dos de los tres meses cerrados.</div>')+
+    (valido?ecoLinea('Consumo estimado de pañales',Eco.cent(c.dia*dias*precio))+ecoLinea('Reposición estimada',pan)+'<div class="mute" style="margin:4px 0">La talla actual duraría hasta el '+fCorta(dkey(Math.floor(stock/c.dia)))+'.</div>'
+      :'<div class="mute" style="margin:6px 0">Para prever pañales hacen falta talla, compras con precio y dos días de seguimiento.</div>')+
+    ((valido||fijo||variable)?ecoLinea('Previsión mensual parcial',pred)+
+      (tope&&pred>tope?'<div class="ecoaviso" style="margin:6px 0">La previsión supera el límite en '+ecoImporte(pred-tope)+'.</div>':'')+
+      (cfg.nac?(()=>{
+        const fin=new Date(cfg.nac+'T12:00');fin.setFullYear(fin.getFullYear()+1);
+        const diasRestantes=Math.max(0,(fin-new Date((hoy<cfg.nac?cfg.nac:hoy)+'T12:00'))/864e5);
+        const registrado=Eco.total(L.filter(r=>r.fecha>=cfg.nac&&r.fecha<fIso(fin)&&r.fecha<=hoy)).neto;
+        return diasRestantes?ecoLinea('Primer año · neto estimado',registrado+Math.round(pred*diasRestantes/30.44)):'';
+      })():''):'')+
+    '<div class="mute" style="margin-top:8px">Excluye preparativos pendientes y futuras ayudas.</div>';
+  const pctMes=tope?Math.max(0,Math.min(100,Math.round(actual/tope*100))):0;
+  let h='<div class="card eco-mes">'+
+    '<div class="row"><span class="eco-mlbl">Este mes</span>'+(tope?'<span class="mute">Límite '+ecoImporte(tope)+'</span>':'<button class="lnk" data-a="presu">Fijar límite ›</button>')+'</div>'+
+    '<div class="row" style="align-items:baseline;margin-top:4px"><strong class="eco-mval">'+ecoImporte(actual)+'</strong>'+
+      (tope?'<span class="mute">'+(actual>tope?'Exceso '+ecoImporte(actual-tope):'Disponible '+ecoImporte(tope-actual))+'</span>':
+      (L.some(r=>r.mes===clave(-1))?'<span class="mute">Anterior '+ecoImporte(anterior)+'</span>':''))+'</div>'+
+    (tope?'<div class="bar2" style="margin-top:10px"><i class="bg'+(actual>=tope*.8?' ov':'')+'" style="width:'+pctMes+'%"></i></div>':'')+
+    (tope&&actual>=tope*.8?'<div class="ecoaviso" style="margin-top:8px;font-size:13px">Has usado el '+Math.round(actual/tope*100)+' % del presupuesto mensual.</div>':'')+
+    (varTxt?'<div class="mute" style="margin-top:8px">'+varTxt+'</div>':'')+
+    (plazos.length?'<div class="mute" style="margin-top:8px"><b style="color:var(--ink)">Próximos vencimientos (30 días)</b><br>'+plazos.join('<br>')+'</div>':'')+
+    (plegable?'<details class="eco-det"><summary><span>Previsión próximo mes · '+esc(mesLbl(clave(1)))+'</span><span aria-hidden="true">›</span></summary><div class="eco-detb">'+prevBody+'</div></details>':'')+
+    '</div>';
+  if(!plegable)h+='<h2>Próximo mes · '+esc(mesLbl(clave(1)))+'</h2><div class="card">'+prevBody+'</div>';
+  return h;
 }
 
 function ecoGrafico(L,grupo){
@@ -293,42 +316,82 @@ function ecoGrafico(L,grupo){
   }).join('')||'Sin movimientos para esta selección.')+'</div>';
 }
 
-function ecoMovimientos(L){
-  return '<div class="card">'+(L.map(r=>{
-    const x=r.x,link=esc(x.id),tags=[Eco.tipos[r.tipo],r.cat,r.fecha||'Sin fecha',x.pagador,x.donante,
-      r.estimado&&'Estimado',x.gracias&&r.regalo&&'Agradecido',x.mensual&&'Mensual',x.seg&&'2.ª mano',x.tienda,x.nota];
-    const uds=(x.paq||1)*x.upp;
-    if(uds&&r.bruto)tags.push(eurU(r.bruto/100/uds)+'/ud.');
-    const foto=x.ticket&&FOT[x.ticket];
-    return '<div class="ecomov"><button data-a="'+r.origen+'" data-v="'+link+'"><span>'+esc(r.nombre)+'</span><b>'+
-      (r.bruto?ecoImporte(r.bruto):'Sin precio')+' ›</b></button><div class="mute">'+esc(tags.filter(Boolean).join(' · '))+'</div>'+
-      (r.tipo==='parcial'?'<div>En casa '+ecoImporte(r.pagado)+' · Regalo '+ecoImporte(r.donado)+'</div>':'')+
-      (foto?'<details><summary>Ver ticket</summary><img style="max-width:100%" alt="Ticket" src="'+esc(foto)+'"></details>':'')+
-      (x.mensual?ecoBtn('erepetir','Registrar este mes',x.id):'')+'</div>';
-  }).join('')||'No hay movimientos con estos filtros.')+'</div>';
+function ecoMovRow(r){
+  const x=r.x,link=esc(x.id);
+  const esAbono=Eco.abonos.includes(r.tipo),esGrat=Eco.gratuitos.includes(r.tipo),esPend=r.previsto||r.tipo==='prestamo';
+  const cls=esAbono?'abo':esGrat?'reg':esPend?'pen':'com';
+  const ic=esAbono?ECO_SVG.abono:esGrat?ECO_SVG.regalo:esPend?ECO_SVG.pend:ECO_SVG.compra;
+  const fTxt=r.fecha?fCorta(r.fecha):'Sin fecha';
+  const tags=[Eco.tipos[r.tipo],r.cat,fTxt,x.pagador,x.donante,
+    r.estimado&&'Estimado',x.gracias&&r.regalo&&'Agradecido',x.mensual&&'Mensual',x.seg&&'2.ª mano',x.tienda,x.nota];
+  const uds=(x.paq||1)*x.upp;
+  if(uds&&r.bruto)tags.push(eurU(r.bruto/100/uds)+'/ud.');
+  const imp=r.bruto?(esAbono?'+'+ecoImporte(r.bruto):esGrat?ecoImporte(r.bruto):r.tipo==='parcial'?'−'+ecoImporte(r.pagado):esPend?ecoImporte(r.bruto):'−'+ecoImporte(r.bruto)):'Sin precio';
+  const foto=x.ticket&&FOT[x.ticket];
+  return '<div class="ecomov"><button data-a="'+r.origen+'" data-v="'+link+'">'+
+    '<span class="eco-mi '+cls+'" aria-hidden="true">'+ic+'</span>'+
+    '<span class="eco-mt"><span class="eco-mn">'+esc(r.nombre)+'</span><span class="mute">'+esc(tags.filter(Boolean).join(' · '))+'</span></span>'+
+    '<b class="eco-ma '+cls+'">'+imp+'</b></button>'+
+    (r.tipo==='parcial'?'<div class="mute eco-sub">Total '+ecoImporte(r.bruto)+' · En casa '+ecoImporte(r.pagado)+' · Regalo '+ecoImporte(r.donado)+'</div>':'')+
+    (foto?'<details class="eco-sub"><summary class="mute">Ver ticket</summary><img style="max-width:100%;border-radius:10px;margin-top:6px" alt="Ticket" src="'+esc(foto)+'"></details>':'')+
+    (x.mensual?'<div class="eco-sub">'+ecoBtn('erepetir','Registrar este mes',x.id)+'</div>':'')+'</div>';
 }
 
-function vEco(){
-  const todos=Eco.libro(),u=ecoUI,v=u.vista;
-  if(u.privado)return '<div class="card">Importes ocultos en esta pantalla.</div>'+ecoBtn('eocultar','Mostrar economía');
-  const filtro=[u.desde&&'Desde '+u.desde,u.hasta&&'Hasta '+u.hasta,u.busca,Eco.tipos[u.tipo]].filter(Boolean).join(' · ');
-  const L=ecoFiltrar(todos);
-  let h='<div class="eco"><div class="row"><button class="lnk" data-a="efiltro">Filtrar ›</button><button class="lnk" data-a="eocultar">Ocultar importes</button></div>'+
-    (filtro?'<p>'+esc(filtro)+' <button class="lnk" data-a="elimFiltro">Quitar filtros</button></p>':'')+
-    '<div class="grid">'+ecoBtn('gadd','+ Movimiento')+ecoBtn('gadd','+ Regalo','regalo')+'</div>'+
-    T2('evista',[['resumen','Resumen'],['mov','Movimientos'],['reg','Regalos'],['pre','Presupuestos'],['stats','Estadísticas'],['inf','Informes']],v,1);
-  if(v==='resumen')h+=ecoResumen(L)+(filtro?'':ecoPrevision(todos));
-  if(v==='mov')h+=ecoMovimientos(L.filter(r=>u.tipo||r.tipo!=='pendiente'||r.bruto));
-  if(v==='reg'){
-    const regalos=L.filter(r=>r.regalo),rep=Eco.grupos(regalos,r=>r.nombre.trim().toLowerCase()).filter(g=>g.filas.length>1);
-    h+='<h2>Recibido en productos y dinero</h2>'+ecoGrafico(regalos,'donante')+
-      '<p class="mute">'+regalos.filter(r=>r.previsto).length+' pendientes · '+regalos.filter(r=>!r.bruto).length+' sin valorar</p>'+
-      (rep.length?'<p>Posibles repetidos · '+rep.map(g=>esc(g.k)).join(', ')+'</p>':'')+ecoMovimientos(regalos);
+function ecoMovimientos(L,agrupar){
+  if(!L.length)return '<div class="card mute" style="text-align:center;padding:24px 14px">No hay movimientos con estos filtros.</div>';
+  if(!agrupar)return '<div class="card">'+L.map(ecoMovRow).join('')+'</div>';
+  const byM=new Map();
+  for(const r of L){
+    const k=r.mes||'sin';
+    if(!byM.has(k))byM.set(k,[]);
+    byM.get(k).push(r);
   }
-  if(v==='pre')h+='<p>Presupuesto familiar global · sin filtros</p><div class="card">'+vPresu(Eco.presupuesto(todos))+'</div>'+ecoPrevision(todos);
-  if(v==='stats')h+=T2('egrupo',[['cat','Categoría'],['mes','Mes'],['etapa','Etapa'],['pagador','Pagador']],u.grupo,1)+ecoGrafico(L,u.grupo);
-  if(v==='inf')h+='<div class="card"><h2>Informe económico</h2><p>Incluye los movimientos seleccionados. El CSV contiene nombres y notas. Guarda los archivos en privado.</p>'+
-    ecoBtn('epdf','Imprimir / PDF')+' '+ecoBtn('ecocp','Copiar resumen')+' '+ecoBtn('ecocsv','Exportar CSV')+'</div>'+ecoResumen(L);
+  return [...byM].map(([k,rows])=>'<div class="day">'+(k==='sin'?'Sin fecha':esc(mesLbl(k)))+'</div><div class="card" style="padding:2px 14px">'+rows.map(ecoMovRow).join('')+'</div>').join('');
+}
+
+function vEco(conTitulo){
+  const todos=Eco.libro(),u=ecoUI,v=u.vista;
+  const filtro=[u.desde&&'Desde '+u.desde,u.hasta&&'Hasta '+u.hasta,u.busca,Eco.tipos[u.tipo]].filter(Boolean).join(' · ');
+  const iconos='<div class="eco-icos">'+
+    '<button class="eco-ico'+(u.privado?' on':'')+'" data-a="eocultar" aria-label="'+(u.privado?'Mostrar importes':'Ocultar importes')+'" title="'+(u.privado?'Mostrar importes':'Ocultar importes')+'">'+(u.privado?ECO_SVG.ojoOff:ECO_SVG.ojo)+'</button>'+
+    (u.privado?'':'<button class="eco-ico'+(filtro?' on':'')+'" data-a="efiltro" aria-label="Filtrar movimientos" title="Filtrar">'+ECO_SVG.filtro+'</button>'+
+    '<button class="eco-ico" data-a="einf" aria-label="Informes y exportar" title="Informes">'+ECO_SVG.exportar+'</button>')+
+    '</div>';
+  const head=conTitulo?'<div class="eco-head"><h1>Economía</h1>'+iconos+'</div>':'<div class="eco-bar-top">'+iconos+'</div>';
+  if(u.privado)return '<div class="eco">'+head+'<div class="card" style="text-align:center;padding:24px 14px"><div class="mute" style="margin-bottom:12px">Importes ocultos en esta pantalla.</div>'+ecoBtn('eocultar','Mostrar economía')+'</div></div>';
+  const L=ecoFiltrar(todos);
+  let h='<div class="eco">'+head+
+    (filtro?'<div class="eco-fchip"><span>'+esc(filtro)+'</span><button class="lnk" data-a="elimFiltro">Quitar</button></div>':'')+
+    '<div class="seg eco-seg">'+[['resumen','Resumen'],['mov','Movimientos'],['analisis','Análisis']].map(([k,l])=>'<button data-a="evista" data-v="'+k+'" class="'+(v===k?'on':'')+'"><span>'+l+'</span></button>').join('')+'</div>';
+
+  if(v==='resumen'){
+    h+=ecoResumen(L)+(filtro?'':ecoPrevision(todos,true))+
+      '<button class="sec eco-cta" data-a="gadd">+ Añadir movimiento</button>';
+  }else if(v==='mov'){
+    const mOpts=[['all','Todos'],['compra','Compras'],['reg','Regalos'],['pend','Pendientes']];
+    const base=L.filter(r=>{
+      if(u.tipo)return true;
+      if(u.mfil==='compra')return r.tipo==='compra'||r.tipo==='parcial';
+      if(u.mfil==='reg')return r.regalo;
+      if(u.mfil==='pend')return r.previsto;
+      return r.tipo!=='pendiente'||r.bruto;
+    });
+    h+=T2('emfil',mOpts,u.mfil)+ecoMovimientos(base,true)+
+      '<button class="sec eco-cta" data-a="gadd">+ Añadir movimiento</button>';
+  }else{
+    h+=T2('esub',[['stats','Gráficos'],['reg','Regalos'],['pre','Presupuesto']],u.sub);
+    if(u.sub==='stats'){
+      h+=T2('egrupo',[['cat','Categoría'],['mes','Mes'],['etapa','Etapa'],['pagador','Pagador']],u.grupo,1)+ecoGrafico(L,u.grupo);
+    }else if(u.sub==='reg'){
+      const regalos=L.filter(r=>r.regalo),rep=Eco.grupos(regalos,r=>r.nombre.trim().toLowerCase()).filter(g=>g.filas.length>1);
+      h+='<h2>Recibido en productos y dinero</h2>'+ecoGrafico(regalos,'donante')+
+        '<div class="mute" style="margin:6px 2px 10px">'+regalos.filter(r=>r.previsto).length+' pendientes · '+regalos.filter(r=>!r.bruto).length+' sin valorar</div>'+
+        (rep.length?'<div class="card ecoaviso">Posibles repetidos · '+rep.map(g=>esc(g.k)).join(', ')+'</div>':'')+
+        ecoMovimientos(regalos,false);
+    }else{
+      h+='<div class="card"><div class="mute" style="margin-bottom:4px">Presupuesto familiar global · sin filtros</div>'+vPresu(Eco.presupuesto(todos))+'</div>'+ecoPrevision(todos,false);
+    }
+  }
   return h+'</div>';
 }
 
@@ -346,10 +409,27 @@ function ecoInforme(){
   return {texto:texto.join('\n'),L};
 }
 Object.assign(ACT,{
-  evista(v){ecoUI.vista=v;render()},
+  evista(v){
+    if(v==='reg'||v==='pre'||v==='stats'){ecoUI.vista='analisis';ecoUI.sub=v;render();return}
+    if(v==='inf'){ACT.einf();return}
+    ecoUI.vista=v;render();
+  },
+  esub(v){ecoUI.sub=v;render()},
+  emfil(v){ecoUI.mfil=v;render()},
   egrupo(v){ecoUI.grupo=v;render()},
   eocultar(){ecoUI.privado=!ecoUI.privado;render()},
   elimFiltro(){Object.assign(ecoUI,{desde:'',hasta:'',tipo:'',busca:''});render()},
+  einf(){
+    const L=ecoFiltrar(Eco.libro()),filtro=[ecoUI.desde&&'Desde '+ecoUI.desde,ecoUI.hasta&&'Hasta '+ecoUI.hasta,ecoUI.busca,Eco.tipos[ecoUI.tipo]].filter(Boolean).join(' · ');
+    panel('<h2 style="margin-top:0">Informes y exportación</h2>'+
+      '<div class="mute" style="margin-bottom:12px">'+(filtro?'Filtro activo: '+esc(filtro)+'. ':'Incluye todos los movimientos. ')+'El CSV contiene nombres y notas. Guarda los archivos en privado.</div>'+
+      '<div class="pg" style="grid-template-columns:1fr;margin-bottom:12px">'+
+        '<button data-a="epdf" style="height:56px;flex-direction:row;gap:8px;font-size:16px">Imprimir / PDF</button>'+
+        '<button data-a="ecocp" style="height:56px;flex-direction:row;gap:8px;font-size:16px">Copiar resumen</button>'+
+        '<button data-a="ecocsv" style="height:56px;flex-direction:row;gap:8px;font-size:16px">Exportar CSV</button>'+
+      '</div>'+
+      ecoResumen(L,true),'Cerrar');
+  },
   efiltro(){
     const u=ecoUI;
     sheet('<h2>Filtrar movimientos</h2>'+ecoInput('ebusca','Producto, categoría o persona',u.busca)+
