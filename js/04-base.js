@@ -21,8 +21,19 @@ const nowHM=()=>hm(Date.now());
 let faseFija=null;
 const FASES=[[8*60,'amanecer'],[9*60,'dia'],[18*60+30,'atardecer'],[21*60,'noche']];
 function fase(){if(faseFija)return faseFija;const d=new Date(),m=d.getHours()*60+d.getMinutes();let f='noche';FASES.forEach(([h,n])=>{if(m>=h)f=n});return f}
-function theme(){const f=fase();document.documentElement.dataset.f=f;document.documentElement.classList.toggle('scn',document.body.classList.contains('scn'));
-  document.documentElement.dataset.t='dark';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue(document.body.classList.contains('hoy')?'--st':'--shg').trim()||'#0c1524'}
+const IC_TEMA={
+  sol:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.8 19.2l1.6-1.6M17.6 6.4l1.6-1.6"/></svg>',
+  luna:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></svg>'
+};
+const esClaro=()=>{try{return localStorage.getItem('origo.tema')==='light'}catch(_){return false}};
+function setTema(cl){try{localStorage.setItem('origo.tema',cl?'light':'dark')}catch(_){}theme()}
+function temaBtn(){const cl=esClaro(),l=cl?'Cambiar a modo oscuro':'Cambiar a modo claro';
+  return'<button type="button" data-a="tema" aria-label="'+l+'" aria-pressed="'+(cl?'true':'false')+'">'+(cl?IC_TEMA.luna+'Modo oscuro':IC_TEMA.sol+'Modo claro')+'</button>'}
+function theme(){const f=fase(),cl=esClaro();document.documentElement.dataset.f=f;document.documentElement.classList.toggle('scn',document.body.classList.contains('scn'));
+  document.documentElement.dataset.t=cl?'light':'dark';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=cl?'#f8fafc':(getComputedStyle(document.documentElement).getPropertyValue(document.body.classList.contains('hoy')?'--st':'--shg').trim()||'#0c1524');
+  document.querySelectorAll('[data-a="tema"]').forEach(b=>{const l=cl?'Cambiar a modo oscuro':'Cambiar a modo claro';b.innerHTML=cl?IC_TEMA.luna+'Modo oscuro':IC_TEMA.sol+'Modo claro';b.setAttribute('aria-label',l);b.setAttribute('aria-pressed',cl?'true':'false')});
+  const tmc=$('tmc');if(tmc)tmc.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===(cl?'light':'dark')));}
 
 /* ===== Hoja inferior y avisos ===== */
 function sheet(html,onSave){

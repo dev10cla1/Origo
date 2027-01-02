@@ -53,7 +53,7 @@ function itemRow(x){
     x.tl&&'Talla '+esc(x.tl)+(x.q>1?' · '+x.q+' ud.':''),
     x.pri&&PRI[x.pri]
   ].filter(Boolean).map(t=>'<div class="mute">'+t+'</div>').join('');
-  return'<div class="it" style="gap:8px"><div data-a="pe" data-v="'+x.id+'" style="flex:1;min-width:0;cursor:pointer'+(x.s==='no'?';opacity:.55;text-decoration:line-through':'')+'"><div style="font-size:15px">'+esc(x.n)+'</div>'+(tags?'<div class="mute">'+tags+'</div>':'')+extra+'</div><button class="sec" style="padding:6px 10px;white-space:nowrap;background:var(--'+bg+');color:var(--'+fg+')" data-a="prc" data-v="'+x.id+'">'+(x.s==='reg'&&['prestamo','herencia','muestra'].includes(x.modo)?Eco.tipos[x.modo]:l)+'</button></div>'}
+  return'<div class="it" style="gap:10px">'+fotoThumb(x.foto,x.n)+'<div data-a="pe" data-v="'+x.id+'" style="flex:1;min-width:0;cursor:pointer'+(x.s==='no'?';opacity:.55;text-decoration:line-through':'')+'"><div style="font-size:15px">'+esc(x.n)+'</div>'+(tags?'<div class="mute">'+tags+'</div>':'')+extra+'</div><button class="sec" style="padding:6px 10px;white-space:nowrap;background:var(--'+bg+');color:var(--'+fg+')" data-a="prc" data-v="'+x.id+'">'+(x.s==='reg'&&['prestamo','herencia','muestra'].includes(x.modo)?Eco.tipos[x.modo]:l)+'</button></div>'}
 
 function vPrep(){
   const P=prep(),g=Eco.presupuesto(Eco.libro());
@@ -108,6 +108,7 @@ function prepForm(x){
     ecoCampos(x,'pe')+
     '<div id="evrbox"'+(showVr?'':' hidden')+'><label>Precio nuevo de referencia (€)</label><input id="evr" inputmode="decimal" value="'+esc(x.s==='reg'&&!x.modo?'':x.vr)+'"></div>'+
     '<label>Tienda o procedencia</label><input id="et" value="'+esc(x.tienda)+'"><label>Notas</label><input id="eo" value="'+esc(x.nota)+'">'+
+    fotoCampo(x)+
     '<details class="fdet"'+(openDet?' open':'')+'><summary>Más detalles (prioridad, talla, enlace)</summary>'+
       '<label>Prioridad</label><select id="epr"><option value="">Sin indicar</option>'+Object.entries(PRI).map(([k,t])=>'<option value="'+k+'"'+(x.pri===k?' selected':'')+'>'+t+'</option>').join('')+'</select>'+
       '<label>Talla (solo ropa; elige o escribe)</label><input id="etl" list="tlr" value="'+esc(x.tl)+'"><datalist id="tlr">'+TROPA.map(t=>'<option value="'+t+'">').join('')+'</datalist>'+
@@ -152,6 +153,7 @@ function gastoForm(r){
   return'<label>Concepto</label><input id="gn2" placeholder="Ej.: Toallitas, leche, farmacia" value="'+esc(r.n)+'">'+
     '<label>Categoría</label><select id="gc2">'+cats.map(c=>'<option'+(c===r.c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select>'+
     '<div class="grid"><div><label>Valor total (€)</label><input id="gp2" type="text" inputmode="decimal" value="'+esc(r.p)+'"></div><div><label>Fecha</label><input id="gf2" type="date" value="'+esc(r.f||(r.id?'':dkey(0)))+'"></div></div>'+
+    fotoCampo(r)+
     ecoCampos(r,'ged')+
     '<details class="fdet"'+(openMas?' open':'')+'><summary>Más detalles (2.ª mano, paquetes, tienda, nota)</summary>'+
       '<label>Condición</label>'+chips('gseg',[['0','Nuevo'],['1','2.ª mano']],r.seg?'1':'0')+
@@ -200,10 +202,10 @@ function vEst(S){
   h+='</div><div class="mute" style="margin:6px 2px 10px">Total aproximado en el primer año: unos '+E.tot.toLocaleString('es-ES')+' pañales'+(fal?' · te faltarían unos '+fal.toLocaleString('es-ES')+(pm?' (~'+eur(Math.round(fal*pm))+' al precio medio actual)':''):'')+'. Es orientativo: cada bebé cambia de talla según su peso; marca la talla en uso para ajustar.'+(E.peq?'':' La talla 0 solo se cuenta si el primer peso registrado es menor de 3 kg.')+'</div>';
   return h}
 function vPan(){
-  const S=cfg.stock||{},inf=cfg.panInfo||{},tot=TAL.reduce((a,t)=>a+(S[t]||0),0),c=consumo(),pm=panPrecioMed(),mx=Math.max(1,...TAL.map(t=>S[t]||0)),act=cfg.talla,i=TAL.indexOf(act),sig=i>=0?TAL.slice(i+1).find(t=>(S[t]||0)>0):null;
+  const S=cfg.stock||{},inf=cfg.panInfo||{},tot=TAL.reduce((a,t)=>a+(S[t]||0),0),c=consumo(),pm=panPrecioMed(),act=cfg.talla,i=TAL.indexOf(act),sig=i>=0?TAL.slice(i+1).find(t=>(S[t]||0)>0):null;
   let h='<h1>Pañales</h1><div class="card hero" style="margin-top:12px"><div class="mute">Pañales disponibles</div><div class="val" style="font-size:34px">'+tot+'</div><div class="mute">'+(act?'Talla en uso: '+act+(sig?' · siguiente con stock: talla '+sig:''):'Toca una talla para marcarla como en uso')+'</div>'+(c&&c.ok&&tot?'<div class="mute" style="margin-top:6px">Con tu consumo actual, unos '+Math.floor(tot/c.dia)+' días en total (orientativo)</div>':'')+'</div><button class="sec" style="width:100%;margin-bottom:6px" data-a="pana">Registrar compra o regalo</button>';
   h+='<h2>Existencias por talla</h2><div class="card" style="padding:2px 14px">'+TAL.map(t=>{const u=S[t]||0,m=inf[t]||{},nom=[m.marca,m.modelo].filter(Boolean).join(' ');
-    return'<div class="it ev" data-a="pant" data-v="'+t+'" style="display:block;padding:11px 0"><div class="row"><b>Talla '+t+(act===t?' <span class="pill">en uso</span>':t===sig?' <span class="pill" style="background:var(--t2);color:var(--ok)">siguiente</span>':'')+'</b><b>'+u+'</b></div><div class="bar" style="background:var(--line);margin-top:6px"><i style="width:'+Math.round(u/mx*100)+'%;background:var('+(act===t?'--acc':'--mint')+')"></i></div>'+(nom?'<div class="mute" style="margin-top:4px">'+esc(nom)+(m.upp?' · paquetes de '+m.upp:'')+'</div>':'')+'</div>'}).join('')+'</div>'+vEst(S);
+    return'<div class="it ev" data-a="pant" data-v="'+t+'" style="display:block;padding:11px 0"><div class="row"><b>Talla '+t+(act===t?' <span class="pill">en uso</span>':t===sig?' <span class="pill" style="background:var(--t2);color:var(--ok)">siguiente</span>':'')+'</b><b>'+u+'</b></div>'+(nom?'<div class="mute" style="margin-top:4px">'+esc(nom)+(m.upp?' · paquetes de '+m.upp:'')+'</div>':'')+'</div>'}).join('')+'</div>'+vEst(S);
   h+='<h2>Consumo</h2><div class="card">';
   if(!c)h+='<div class="mute">Aún no hay pañales registrados en Hoy.</div>';
   else if(!c.ok)h+='<div class="mute">Necesito al menos 2 días de registros para calcular el consumo.</div>';
@@ -214,7 +216,7 @@ function vPan(){
   const M=(cfg.panMov||[]).slice().sort((a,b)=>b.t-a.t).slice(0,8);
   if(M.length)h+='<h2>Movimientos</h2><div class="card" style="padding:2px 14px">'+M.map(m=>{
     const pu=m.tipo==='compra'&&m.precio>0&&m.uds>0?' · '+eurU((m.precio-(m.aporte||0))/m.uds)+'/pañal':'';
-    return'<div class="it"><div><b style="font-size:15px">'+({compra:'Compra',regalo:'Regalo',ajuste:'Ajuste'})[m.tipo]+' · talla '+m.talla+'</b><div class="mute">'+new Date(m.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})+(m.paq&&m.tipo!=='ajuste'?' · '+m.paq+' × '+m.upp:'')+(m.soloStock?' · Solo stock':m.precio?' · '+eur(m.precio):'')+pu+([m.marca,m.modelo].filter(Boolean).length?' · '+esc([m.marca,m.modelo].filter(Boolean).join(' ')):'')+(m.nota?' · '+esc(m.nota):'')+'</div>'+(m.tipo==='ajuste'?'':'<button class="lnk" data-a="epan" data-v="'+esc(m.id)+'">Editar importe</button>')+'</div><div class="row" style="gap:6px"><b style="color:var(--'+(m.uds<0?'warn':'ok')+')">'+(m.uds>0?'+':'')+m.uds+'</b><button class="lnk" aria-label="Quitar" data-a="pdelm" data-v="'+m.id+'">×</button></div></div>'}).join('')+'</div>';
+    return'<div class="it" style="gap:10px">'+fotoThumb(m.foto,'Pañales talla '+m.talla)+'<div style="flex:1;min-width:0"><b style="font-size:15px">'+({compra:'Compra',regalo:'Regalo',ajuste:'Ajuste'})[m.tipo]+' · talla '+m.talla+'</b><div class="mute">'+new Date(m.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})+(m.paq&&m.tipo!=='ajuste'?' · '+m.paq+' × '+m.upp:'')+(m.soloStock?' · Solo stock':m.precio?' · '+eur(m.precio):'')+pu+([m.marca,m.modelo].filter(Boolean).length?' · '+esc([m.marca,m.modelo].filter(Boolean).join(' ')):'')+(m.nota?' · '+esc(m.nota):'')+'</div>'+(m.tipo==='ajuste'?'':'<button class="lnk" data-a="epan" data-v="'+esc(m.id)+'">Editar importe</button>')+'</div><div class="row" style="gap:6px"><b style="color:var(--'+(m.uds<0?'warn':'ok')+')">'+(m.uds>0?'+':'')+m.uds+'</b><button class="lnk" aria-label="Quitar" data-a="pdelm" data-v="'+m.id+'">×</button></div></div>'}).join('')+'</div>';
   return h;
 }
 function vMas(){
@@ -274,7 +276,7 @@ Object.assign(ACT,{
   tal2(t){closeSheet();cfg.talla=t;saveCfg();render()},
   stka(t){ACT.pana(t)},
   pana(t){const tl=t||cfg.talla||'1',inf=(cfg.panInfo||{})[tl]||{};
-    sheet('<h2 style="margin-top:0">Registrar pañales</h2>'+chips('mt',[['compra','Compra'],['regalo','Regalo']],'compra')+'<label>Talla</label><select id="mtl">'+TAL.map(x=>'<option'+(x===tl?' selected':'')+'>'+x+'</option>').join('')+'</select><label>Marca</label><input id="mmk" value="'+esc(inf.marca)+'"><label>Modelo</label><input id="mmo" value="'+esc(inf.modelo)+'"><div class="grid"><div><label>Paquetes</label><input id="mpq" type="number" inputmode="numeric" value="1"></div><div><label>Unidades por paquete</label><input id="mup" type="number" inputmode="numeric" value="'+esc(inf.upp)+'"></div></div><label>Valor total de los pañales (€)</label><input id="mpr" type="text" inputmode="decimal" placeholder="También si son un regalo">'+ecoCampos({},'epan')+'<label>Fecha</label><input id="mdt" type="date" value="'+dkey(0)+'"><label>Notas</label><input id="mnt">',()=>{
+    sheet('<h2 style="margin-top:0">Registrar pañales</h2>'+chips('mt',[['compra','Compra'],['regalo','Regalo']],'compra')+'<label>Talla</label><select id="mtl">'+TAL.map(x=>'<option'+(x===tl?' selected':'')+'>'+x+'</option>').join('')+'</select><label>Marca</label><input id="mmk" value="'+esc(inf.marca)+'"><label>Modelo</label><input id="mmo" value="'+esc(inf.modelo)+'"><div class="grid"><div><label>Paquetes</label><input id="mpq" type="number" inputmode="numeric" value="1"></div><div><label>Unidades por paquete</label><input id="mup" type="number" inputmode="numeric" value="'+esc(inf.upp)+'"></div></div><label>Valor total de los pañales (€)</label><input id="mpr" type="text" inputmode="decimal" placeholder="También si son un regalo">'+fotoCampo({}) +ecoCampos({},'epan')+'<label>Fecha</label><input id="mdt" type="date" value="'+dkey(0)+'"><label>Notas</label><input id="mnt">',()=>{
       const paq=+$('mpq').value,upp=+$('mup').value,pr=numD('mpr');if(!(paq>0)||!(upp>0))return false;
       const f=$('mdt').value,mv={id:'m'+Date.now().toString(36),t:f===dkey(0)?Date.now():new Date(f+'T12:00').getTime(),talla:$('mtl').value,tipo:chipVal('mt'),paq,upp,uds:paq*upp,marca:$('mmk').value.trim(),modelo:$('mmo').value.trim(),nota:$('mnt').value.trim()};
       if(!ecoLeer(mv,'epan',pr))return false;

@@ -83,6 +83,28 @@ const ECO_SVG={
   abono:'<svg viewBox="0 0 24 24"><path d="M12 5v14M7 14l5 5 5-5"/></svg>',
   pend:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg>'
 };
+const FOTO_IC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/><path d="M7.5 5l1.2-2h6.6l1.2 2"/></svg>';
+const fotoId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function fotoCampo(x){
+  const cur=x&&x.foto&&FOT[x.foto];
+  return '<div class="fbox">'+
+    '<label for="efoto">Foto (opcional)</label>'+
+    '<div id="efotoPrev">'+(cur?'<img class="fprev" src="'+esc(cur)+'" alt="Foto guardada">':x&&x.foto?'<div class="mute" style="margin:4px 0">Foto guardada…</div>':'')+'</div>'+
+    '<input type="file" id="efoto" accept="image/*">'+
+    '<div id="efotoMsg" class="mute"></div>'+
+    (x&&x.foto?'<div id="efotoQuitWrap">'+ecoCheck('efotoQuitar','Quitar foto actual',false)+'</div>':'')+
+    '</div>';
+}
+function fotoThumb(k,nom){
+  if(!k)return'';
+  const src=FOT[k];
+  return '<button type="button" class="fthumb'+(src?'':' fthumb-ld')+'" data-a="verfoto" data-v="'+esc(k)+'" aria-label="Ver foto'+(nom?' de '+esc(nom):'')+'">'+(src?'<img src="'+esc(src)+'" alt="">':FOTO_IC)+'</button>';
+}
+function ecoBorrarSiLibre(k,skip){
+  if(!k)return;
+  if([cfg.prep,cfg.panMov,cfg.gastos].some(lista=>lista?.some(r=>r!==skip&&(r.ticket===k||r.foto===k))))return;
+  if(k in FOT){delete FOT[k];saveFot()}
+}
 
 function ecoCampos(x,origen){
   const r=Eco.fila(x,origen), rapido=origen==='ged',pan=origen==='epan';
@@ -115,17 +137,31 @@ function ecoCampos(x,origen){
 
 document.addEventListener('change',e=>{
   if(e.target.id==='emodo')ecoActualizar();
-  if(e.target.id!=='eticket')return;
-  const input=e.target,file=input.files[0];
-  if(!file)return;
-  input.pendiente=true;
-  $('eticketMsg').textContent='Preparando imagen…';
-  leerFoto(file,f=>{
-    if(!input.isConnected||file!==input.files[0])return;
-    input.pendiente=false;
-    input.foto=f&&f.length<950000?f:null;
-    $('eticketMsg').textContent=input.foto?'Ticket listo':'Imagen no válida o demasiado grande';
-  });
+  if(e.target.id==='eticket'){
+    const input=e.target,file=input.files[0];
+    if(!file)return;
+    input.pendiente=true;
+    $('eticketMsg').textContent='Preparando imagen…';
+    leerFoto(file,f=>{
+      if(!input.isConnected||file!==input.files[0])return;
+      input.pendiente=false;
+      input.foto=f&&f.length<950000?f:null;
+      $('eticketMsg').textContent=input.foto?'Ticket listo':'Imagen no válida o demasiado grande';
+    });
+  }else if(e.target.id==='efoto'){
+    const input=e.target,file=input.files[0];
+    if(!file)return;
+    input.pendiente=true;
+    if($('efotoMsg'))$('efotoMsg').textContent='Preparando imagen…';
+    leerFoto(file,f=>{
+      if(!input.isConnected||file!==input.files[0])return;
+      input.pendiente=false;
+      input.foto=f&&f.length<950000?f:null;
+      if($('efotoMsg'))$('efotoMsg').textContent=input.foto?'Foto lista':'Imagen no válida o demasiado grande';
+      if(input.foto&&$('efotoPrev'))$('efotoPrev').innerHTML='<img class="fprev" src="'+esc(input.foto)+'" alt="Vista previa">';
+      if(input.foto&&$('efotoQuitWrap')){$('efotoQuitWrap').hidden=true;if($('efotoQuitar'))$('efotoQuitar').checked=false}
+    });
+  }
 });
 function ecoActualizar(){
   if(!$('epagoBox'))return;
@@ -152,14 +188,14 @@ function ecoReparto(){
 document.addEventListener('input',e=>{
   if(['eaporte','ep','gp2','eq','mpr'].includes(e.target.id))ecoReparto();
 });
-// El plazo de deshacer es de cinco segundos. No borrar un ticket restaurado.
+// El plazo de deshacer es de cinco segundos. No borrar una foto o ticket restaurado.
 function ecoQuitarTicket(x){
-  const k=x.ticket;
-  if(!k)return;
-  setTimeout(()=>{
-    if([cfg.prep,cfg.panMov,cfg.gastos].some(lista=>lista?.some(r=>r.ticket===k)))return;
-    if(k in FOT){delete FOT[k];saveFot()}
-  },6000);
+  [x&&x.ticket,x&&x.foto].filter(Boolean).forEach(k=>{
+    setTimeout(()=>{
+      if([cfg.prep,cfg.panMov,cfg.gastos].some(lista=>lista?.some(r=>r.ticket===k||r.foto===k)))return;
+      if(k in FOT){delete FOT[k];saveFot()}
+    },6000);
+  });
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('#es button,#mt button,#pm button'))ecoActualizar();
@@ -191,21 +227,34 @@ function ecoLeer(x,origen,total){
   }
   if(origen==='ged'&&!Eco.cent(total)&&!Eco.gratuitos.includes(modo)&&!['promesa','prestamo'].includes(modo))
     return fallo('Indica el importe total.');
-  const input=$('eticket');
+  const input=$('eticket'),fIn=$('efoto');
   if(input.files.length&&(input.pendiente||!input.foto))return fallo('Espera a que termine la foto o elige otra imagen.');
-  const anterior=x.ticket;
-  let ticket=anterior;
+  if(fIn&&fIn.files.length&&(fIn.pendiente||!fIn.foto))return fallo('Espera a que termine la foto o elige otra imagen.');
+  const anterior=x.ticket,antFoto=x.foto;
+  let ticket=anterior,foto=antFoto,nuevoT=null,nuevoF=null;
   if(input.files.length){
-    ticket='f'+Date.now().toString(36);
+    ticket=fotoId();nuevoT=ticket;
     FOT[ticket]=input.foto;
     if(!saveFot()){delete FOT[ticket];return fallo('No se pudo guardar el ticket.')}
   }else if($('equitar')?.checked)ticket=undefined;
-  if(anterior&&anterior!==ticket){delete FOT[anterior];saveFot()}
+  if(fIn&&fIn.files.length){
+    foto=fotoId();nuevoF=foto;
+    FOT[foto]=fIn.foto;
+    if(!saveFot()){
+      delete FOT[foto];
+      if(nuevoT){delete FOT[nuevoT];saveFot()}
+      return fallo('No se pudo guardar la foto.');
+    }
+  }else if($('efotoQuitar')?.checked)foto=undefined;
+  if(anterior&&anterior!==ticket)ecoBorrarSiLibre(anterior,x);
+  if(antFoto&&antFoto!==foto)ecoBorrarSiLibre(antFoto,x);
   Object.assign(x,{modo,aporte:aporte||undefined,pagador:$('epagoBox').hidden?'':$('epagador').value.trim(),
     donante:$('edonBox').hidden?'':$('edon').value.trim(),gracias:$('egracias').checked,
     estimado:$('eest').checked,prometido:s==='pend'&&$('eprom').checked,
     mensual:modo==='compra'&&!!$('emensual')?.checked,soloStock:!!$('estock')?.checked,
-    garantia:$('egar').value,devolver:$('edev').value,ticket});
+    garantia:$('egar').value,devolver:$('edev').value,ticket,foto});
+  if(!x.foto)delete x.foto;
+  if(!x.ticket)delete x.ticket;
   return true;
 }
 
@@ -327,11 +376,13 @@ function ecoMovRow(r){
   const uds=(x.paq||1)*x.upp;
   if(uds&&r.bruto)tags.push(eurU(r.bruto/100/uds)+'/ud.');
   const imp=r.bruto?(esAbono?'+'+ecoImporte(r.bruto):esGrat?ecoImporte(r.bruto):r.tipo==='parcial'?'−'+ecoImporte(r.pagado):esPend?ecoImporte(r.bruto):'−'+ecoImporte(r.bruto)):'Sin precio';
-  const foto=x.ticket&&FOT[x.ticket];
-  return '<div class="ecomov"><button data-a="'+r.origen+'" data-v="'+link+'">'+
-    '<span class="eco-mi '+cls+'" aria-hidden="true">'+ic+'</span>'+
+  const foto=x.ticket&&FOT[x.ticket],thumb=fotoThumb(x.foto,r.nombre);
+  return '<div class="ecomov"><div class="eco-row">'+
+    (thumb||'')+
+    '<button type="button" class="eco-main" data-a="'+r.origen+'" data-v="'+link+'">'+
+    (thumb?'':'<span class="eco-mi '+cls+'" aria-hidden="true">'+ic+'</span>')+
     '<span class="eco-mt"><span class="eco-mn">'+esc(r.nombre)+'</span><span class="mute">'+esc(tags.filter(Boolean).join(' · '))+'</span></span>'+
-    '<b class="eco-ma '+cls+'">'+imp+'</b></button>'+
+    '<b class="eco-ma '+cls+'">'+imp+'</b></button></div>'+
     (r.tipo==='parcial'?'<div class="mute eco-sub">Total '+ecoImporte(r.bruto)+' · En casa '+ecoImporte(r.pagado)+' · Regalo '+ecoImporte(r.donado)+'</div>':'')+
     (foto?'<details class="eco-sub"><summary class="mute">Ver ticket</summary><img style="max-width:100%;border-radius:10px;margin-top:6px" alt="Ticket" src="'+esc(foto)+'"></details>':'')+
     (x.mensual?'<div class="eco-sub">'+ecoBtn('erepetir','Registrar este mes',x.id)+'</div>':'')+'</div>';
@@ -441,10 +492,15 @@ Object.assign(ACT,{
       Object.assign(u,{desde,hasta,tipo:$('etipo').value,busca:$('ebusca').value.trim()});render();
     });
   },
+  verfoto(k){
+    const src=k&&FOT[k];
+    if(!src){toast('Foto no disponible todavía',null);return}
+    panel('<div class="flight"><img src="'+esc(src)+'" alt="Foto del producto"></div>','Cerrar');
+  },
   epan(id){
     const x=cfg.panMov.find(m=>m.id===id);if(!x)return;
     sheet('<h2>Pañales · talla '+esc(x.talla)+'</h2>'+chips('mt',[['compra','Compra'],['regalo','Regalo']],x.tipo)+
-      ecoInput('mpr','Valor total (€)',x.precio)+ecoCampos(x,'epan'),()=>{
+      ecoInput('mpr','Valor total (€)',x.precio)+fotoCampo(x)+ecoCampos(x,'epan'),()=>{
       const precio=numD('mpr');
       if(!ecoLeer(x,'epan',precio))return false;
       x.tipo=chipVal('mt');x.precio=precio;saveCfg();render();

@@ -150,7 +150,7 @@ window.addEventListener('popstate',e=>{
   if(tab!=='hoy'&&!(e.state&&e.state.sub)){tab='hoy';masSub=null;render();window.scrollTo(0,0)}});
 Object.assign(ACT,{
   menu(){const cur=tab==='his'?(regVista==='stats'?'stats':'his'):tab==='cre'?'cre':tab==='mas'?masSub:'';
-    panel('<h2 style="margin-top:0">Menú</h2><div class="pg mn">'+MENU.map(([k,l,i])=>'<button data-a="'+(k==='resumen'?'resumen':'ir')+'" data-v="'+k+'"'+(k===cur?' class="on" aria-current="page"':'')+'>'+i+l+'</button>').join('')+'</div>','Cerrar')},
+    panel('<h2 style="margin-top:0">Menú</h2><div class="pg mn">'+MENU.map(([k,l,i])=>'<button data-a="'+(k==='resumen'?'resumen':'ir')+'" data-v="'+k+'"'+(k===cur?' class="on" aria-current="page"':'')+'>'+i+l+'</button>').join('')+temaBtn()+'</div>','Cerrar')},
   mlpm(v){const i=$('ml');if(i)i.value=Math.max(0,(+i.value||0)+ +v)},
   ir(v){closeSheet();if(v==='his'||v==='stats'){tab='his';lim=LIM;regVista=v==='stats'?'stats':'crono'}else if(v==='cre')tab='cre';else{tab='mas';masSub=v}render();window.scrollTo(0,0)},
   inicio(){if(history.state&&history.state.sub)history.back();else{tab='hoy';masSub=null;render();window.scrollTo(0,0)}},
